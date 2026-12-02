@@ -1,0 +1,61 @@
+﻿@page
+@model IndexModel
+@{
+    ViewData["Title"] = "Ana Sayfa";
+}
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-lg">
+        <a class="stat-card" asp-page="/Findings/Index">
+            <div class="stat-value">@Model.ActiveCount</div>
+            <div class="stat-label">Açık bulgu</div>
+        </a>
+    </div>
+    <div class="col-6 col-lg">
+        <a class="stat-card stat-danger" asp-page="/Findings/Index" asp-route-overdue="true">
+            <div class="stat-value">@Model.OverdueCount</div>
+            <div class="stat-label">Termini geçen</div>
+        </a>
+    </div>
+    <div class="col-6 col-lg">
+        <div class="stat-card stat-warning">
+            <div class="stat-value">@Model.DueThisWeekCount</div>
+            <div class="stat-label">7 gün içinde termini dolan</div>
+        </div>
+    </div>
+    <div class="col-6 col-lg">
+        <a class="stat-card" asp-page="/Findings/Index" asp-route-status="@FindingStatus.Dogrulamada">
+            <div class="stat-value">@Model.WaitingVerificationCount</div>
+            <div class="stat-label">Doğrulama / uzatma bekleyen</div>
+        </a>
+    </div>
+    <div class="col-6 col-lg">
+        <div class="stat-card stat-success">
+            <div class="stat-value">@Model.ClosedThisMonthCount</div>
+            <div class="stat-label">Bu ay kapanan</div>
+        </div>
+    </div>
+</div>
+
+<div class="card mb-4">
+    <div class="card-header d-flex justify-content-between">
+        <span class="fw-semibold">Bana atanan / benim açtığım bulgular</span>
+        <a class="small" asp-page="/Findings/Index" asp-route-mine="true">Tümü</a>
+    </div>
+    <div class="card-body"><partial name="_FindingTable" model="Model.MyFindings" /></div>
+</div>
+
+<div class="row g-4">
+    <div class="col-xl-6">
+        <div class="card h-100">
+            <div class="card-header fw-semibold text-danger">Termini geçen bulgular</div>
+            <div class="card-body"><partial name="_FindingTable" model="Model.Overdue" /></div>
+        </div>
+    </div>
+    <div class="col-xl-6">
+        <div class="card h-100">
+            <div class="card-header fw-semibold">Termini yaklaşan bulgular (7 gün)</div>
+            <div class="card-body"><partial name="_FindingTable" model="Model.DueSoon" /></div>
+        </div>
+    </div>
+</div>

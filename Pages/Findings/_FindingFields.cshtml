@@ -1,0 +1,50 @@
+@model BulguPortal.Pages.Findings.FindingInput
+@{
+    var units = (IEnumerable<string>?)ViewData["Units"] ?? Array.Empty<string>();
+}
+<div class="mb-3">
+    <label asp-for="Title" class="form-label"></label>
+    <input asp-for="Title" class="form-control" />
+    <span asp-validation-for="Title" class="text-danger small"></span>
+</div>
+<div class="mb-3">
+    <label asp-for="Description" class="form-label"></label>
+    <textarea asp-for="Description" class="form-control" rows="6"></textarea>
+    <span asp-validation-for="Description" class="text-danger small"></span>
+</div>
+<div class="row g-3 mb-3">
+    <div class="col-md-4">
+        <label asp-for="Unit" class="form-label"></label>
+        <select asp-for="Unit" class="form-select">
+            <option value="">Seçin…</option>
+            @foreach (var u in units)
+            {
+                <option value="@u">@u</option>
+            }
+        </select>
+        <span asp-validation-for="Unit" class="text-danger small"></span>
+    </div>
+    <div class="col-md-4">
+        <label asp-for="Risk" class="form-label"></label>
+        <select asp-for="Risk" class="form-select">
+            @foreach (var r in Enum.GetValues<RiskLevel>())
+            {
+                <option value="@r">@r.ToDisplay()</option>
+            }
+        </select>
+    </div>
+    <div class="col-md-4">
+        <label asp-for="DueDate" class="form-label"></label>
+        <input asp-for="DueDate" type="date" asp-format="{0:yyyy-MM-dd}" class="form-control" />
+        <span asp-validation-for="DueDate" class="text-danger small"></span>
+    </div>
+</div>
+<div class="mb-3">
+    <label asp-for="AssigneeUserName" class="form-label"></label>
+    <input asp-for="AssigneeUserName" class="form-control" list="userOptions" autocomplete="off"
+           placeholder="İsim yazarak arayın veya DOMAIN\kullanici girin"
+           data-user-search="@Url.Content("~/api/users")" />
+    <datalist id="userOptions"></datalist>
+    <div class="form-text">Sorumlunun e-posta adresi Active Directory'den alınır.</div>
+    <span asp-validation-for="AssigneeUserName" class="text-danger small"></span>
+</div>

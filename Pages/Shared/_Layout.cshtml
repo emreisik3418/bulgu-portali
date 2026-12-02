@@ -1,0 +1,66 @@
+﻿@inject BulguPortal.Services.Users.IUserDirectory UserDirectory
+@{
+    var me = User.Identity?.IsAuthenticated == true ? UserDirectory.FromPrincipal(User) : null;
+}
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - Bulgu Portalı</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+    <nav class="navbar navbar-expand-md navbar-dark bg-portal mb-4">
+        <div class="container-fluid px-4">
+            <a class="navbar-brand fw-semibold" asp-page="/Index">Bulgu Portalı</a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav"
+                    aria-controls="mainNav" aria-expanded="false" aria-label="Menü">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="mainNav">
+                <ul class="navbar-nav me-auto">
+                    <li class="nav-item"><a class="nav-link" asp-page="/Index">Ana Sayfa</a></li>
+                    <li class="nav-item"><a class="nav-link" asp-page="/Findings/Index">Bulgular</a></li>
+                    @if (User.IsDenetci())
+                    {
+                        <li class="nav-item"><a class="nav-link" asp-page="/Findings/Create">Yeni Bulgu</a></li>
+                    }
+                </ul>
+                @if (me is not null)
+                {
+                    <span class="navbar-text small text-white-50">
+                        <span class="text-white">@me.DisplayName</span>
+                        @if (User.IsAdmin())
+                        {
+                            <span class="badge bg-light text-dark ms-1">Admin</span>
+                        }
+                        else if (User.IsDenetci())
+                        {
+                            <span class="badge bg-light text-dark ms-1">Denetçi</span>
+                        }
+                    </span>
+                }
+            </div>
+        </div>
+    </nav>
+
+    <main class="container-fluid px-4 pb-5">
+        @if (TempData["Message"] is string message)
+        {
+            <div class="alert alert-success">@message</div>
+        }
+        @if (TempData["Error"] is string error)
+        {
+            <div class="alert alert-danger">@error</div>
+        }
+        @RenderBody()
+    </main>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

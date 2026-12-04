@@ -27,20 +27,29 @@
                     {
                         <li class="nav-item"><a class="nav-link" asp-page="/Findings/Create">Yeni Bulgu</a></li>
                     }
+                    @if (User.IsAdmin())
+                    {
+                        <li class="nav-item"><a class="nav-link" asp-page="/Admin/Settings">Ayarlar</a></li>
+                    }
                 </ul>
                 @if (me is not null)
                 {
-                    <span class="navbar-text small text-white-50">
-                        <span class="text-white">@me.DisplayName</span>
-                        @if (User.IsAdmin())
-                        {
-                            <span class="badge bg-light text-dark ms-1">Admin</span>
-                        }
-                        else if (User.IsDenetci())
-                        {
-                            <span class="badge bg-light text-dark ms-1">Denetçi</span>
-                        }
-                    </span>
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="navbar-text small text-white">
+                            @me.DisplayName
+                            @if (User.IsAdmin())
+                            {
+                                <span class="badge bg-light text-dark ms-1">Admin</span>
+                            }
+                            else if (User.IsDenetci())
+                            {
+                                <span class="badge bg-light text-dark ms-1">Denetçi</span>
+                            }
+                        </span>
+                        <form method="post" asp-page="/Account/Logout" class="d-inline">
+                            <button type="submit" class="btn btn-sm btn-outline-light">Çıkış</button>
+                        </form>
+                    </div>
                 }
             </div>
         </div>

@@ -13,8 +13,6 @@ public class PortalOptions
     /// <summary>Bulgu numarası öneki: BLG-2026-0001</summary>
     public string IdPrefix { get; set; } = "BLG";
 
-    public List<string> Units { get; set; } = new();
-
     /// <summary>Termine kaç gün kala hatırlatma gideceği. Boşsa 7, 3, 1.</summary>
     public List<int> ReminderDays { get; set; } = new();
 
@@ -97,6 +95,29 @@ public class StaticUser
     public string UserName { get; set; } = "";
     public string DisplayName { get; set; } = "";
     public string? Email { get; set; }
+}
+
+/// <summary>
+/// Açılır listelerin İLK değerleri. Uygulama ilk çalıştığında Data/Settings/lookups.json dosyasına
+/// kopyalanır; sonrasında listeler Ayarlar sayfasından yönetilir ve buradaki değişiklikler etkisizdir.
+/// </summary>
+public class LookupOptions
+{
+    public const string Section = "Lookups";
+
+    public List<string> Units { get; set; } = new();
+    public List<string> IssueTypes { get; set; } = new();
+    public List<string> Platforms { get; set; } = new();
+    public List<string> Priorities { get; set; } = new();
+
+    /// <summary>Ürünler ve her ürünün bileşenleri. Bileşen listesi seçilen ürüne göre süzülür.</summary>
+    public List<ProductOption> Products { get; set; } = new();
+}
+
+public class ProductOption
+{
+    public string Name { get; set; } = "";
+    public List<string> Components { get; set; } = new();
 }
 
 public static class PathHelper

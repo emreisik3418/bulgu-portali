@@ -5,9 +5,12 @@ ASP.NET Core 8 (Razor Pages), Windows/AD girişi, JSON dosya deposu, klasörde g
 
 ## Özellikler
 
-- **Windows (AD) girişi:** Kullanıcı şifre girmez; domain oturumuyla girer. Roller AD gruplarından gelir.
+- **Giriş sayfası:** "Windows oturumumla giriş yap" ile tek tıkla (şifresiz) veya AD kullanıcı adı ve şifresiyle giriş yapılır. Roller AD gruplarından gelir. Oturum 8 saat hareketsizlikte kapanır; çıkış düğmesi vardır. Portal üzerinden 5 hatalı şifre denemesinden sonra 10 dakika beklenir (AD hesabı kilitlenmesin diye).
+- **Ayarlar (yalnızca admin):** Tip, Platform, Öncelik, Birim ve Ürün/Bileşen listeleri arayüzden yönetilir. Her listenin altında hangi değerin kaç bulguda kullanıldığı görünür.
 - **Bulgular:** Herkes tüm bulguları görür, filtreler, arar ve Excel'e (CSV) aktarabilir.
-- **Görseller:** Bulgu açarken ve sonrasında yüklenir (JPG/PNG/GIF/WEBP). Dosya içeriği kontrol edilir ve görseller oturum kontrolüyle sunulur.
+- **Sınıflandırma:** Tip, Platform, Ürün, Bileşen (ürüne göre süzülür), Öncelik, Risk ve Birim. Değer listeleri Ayarlar sayfasından yönetilir.
+- **Açıklama editörü:** Kalın/italik, başlık, liste, renk ve bağlantı desteği vardır. Ekran görüntüsü **Ctrl+V** ile yapıştırılabilir veya sürükleyip bırakılabilir. Görseller kaydederken dosyaya çevrilir ve HTML güvenlik için temizlenir.
+- **Ek görseller:** Bulgu detayında kanıt görselleri ayrıca yüklenebilir (JPG/PNG/GIF/WEBP). Dosya içeriği kontrol edilir ve görseller oturum kontrolüyle sunulur.
 - **Termin:** Her bulgunun termini olur. Uzatma talep, onay ve red akışı vardır. Geciken bulgular işaretlenir.
 - **Aşama takibi:** Her işlem kimin, ne zaman ve hangi açıklamayla yaptığıyla birlikte geçmişe yazılır.
 - **Mail:** Atama, aşama değişikliği ve yorumda mail gider. Termine 7, 3 ve 1 gün kala hatırlatma yapılır. Termin geçince gecikme maili gider ve gecikme sürdükçe haftada bir tekrarlanır.
@@ -17,7 +20,7 @@ ASP.NET Core 8 (Razor Pages), Windows/AD girişi, JSON dosya deposu, klasörde g
 
 | Rol | Kim | Yetkiler |
 |---|---|---|
-| Admin | `Roles:AdminGroups` / `AdminUsers` | Denetçinin tüm yetkileri |
+| Admin | `Roles:AdminGroups` / `AdminUsers` | Denetçinin tüm yetkileri + Ayarlar sayfası |
 | Denetçi | `Roles:DenetciGroups` / `DenetciUsers` | Bulgu açma, düzenleme, sorumlu/termin değiştirme, doğrulama, kapatma, uzatma onayı, iptal |
 | Sorumlu | Bulguya atanan kişi | Aksiyon planı girme, çözüm, doğrulamaya gönderme, uzatma talebi, görsel yükleme |
 | Diğer domain kullanıcıları | Herkes | Tüm bulguları görme, yorum yazma |
@@ -39,10 +42,12 @@ Geçişler ve yetkiler tek yerde tanımlıdır: `Services/Workflow/FindingWorkfl
 ```
 Models/                 Finding, UserRef, Attachment, Comment, StatusChange, enum'lar
 Options/                appsettings bölümlerine karşılık gelen ayar sınıfları
-Security/               AD grubu → rol eşleme, yetki politikaları
+Security/               Giriş (AD şifre doğrulama, Windows oturumu), AD grubu → rol eşleme, yetki politikaları
+Services/Settings/      Ayarlar sayfasındaki listelerin saklanması (Data/Settings/lookups.json)
 Services/Storage/       JsonFindingRepository (JSON), LocalAttachmentStore (görseller)
 Services/Users/         Active Directory'den ad/e-posta okuma ve kullanıcı arama
 Services/Workflow/      Aşama geçişleri ve kurallar
+Services/RichText/      Açıklama editörü HTML'inin temizlenmesi, yapıştırılan görsellerin dosyaya çevrilmesi
 Services/Mail/          SMTP gönderimi (MailKit), mail kuyruğu, bildirim şablonları, mail logu
 Services/Background/    Termin hatırlatma servisi
 Pages/                  Ana sayfa, bulgu listesi, yeni bulgu, düzenleme, detay
@@ -53,11 +58,14 @@ Pages/                  Ana sayfa, bulgu listesi, yeni bulgu, düzenleme, detay
 ```
 Data/
   Findings/BLG-2026-0001.json   ← bulgu + aşama geçmişi + yorumlar + görsel bilgileri
+  Settings/lookups.json         ← Ayarlar sayfasındaki listeler
   Logs/mail-2026-12.log         ← gönderilen ve başarısız mailler (satır başına bir JSON)
 Uploads/
   BLG-2026-0001/3f2a…c1.jpg     ← görseller (diskte GUID adıyla saklanır)
 ```
 
+- Açıklama HTML olarak saklanır. Editöre yapıştırılan görseller `Uploads/{BulguNo}/` klasörüne dosya olarak yazılır ve açıklamada yalnızca adresleri tutulur. Açıklamadan silinen görselin dosyası da silinir.
+- Listelerden bir değer kaldırılırsa, o değeri kullanan eski bulgular bozulmaz; düzenlemede eski değer seçili kalır.
 - Açılışta tüm bulgular belleğe alınır; liste ve filtreler bellekten çalışır. Birkaç bin bulguya kadar sorunsuzdur.
 - Yazma önce `.tmp` dosyasına yapılır, sonra asıl dosyanın yerine konur. Böylece elektrik kesintisinde yarım dosya oluşmaz.
 - İleride SQL Server'a geçmek için yalnızca `IFindingRepository` için yeni bir implementasyon yazmak yeterlidir.
@@ -79,7 +87,7 @@ Uploads/
    dotnet run
    ```
    veya Visual Studio'da **BulguPortal** profilini başlatın. Adres: http://localhost:5080
-3. Tarayıcı Windows oturumunuzla otomatik giriş yapar. Edge ve Chrome'da localhost için ek ayar gerekmez. Firefox kullanıcı adı ve şifre sorabilir.
+3. Giriş sayfasında **Windows oturumumla giriş yap** düğmesine basın. Edge ve Chrome'da localhost için ek ayar gerekmez. Firefox kullanıcı adı ve şifre sorabilir.
 
 Yerelde:
 - Veri `App_Data/Data` ve `App_Data/Uploads` klasörlerine yazılır.
@@ -91,10 +99,10 @@ Yerelde:
 | Bölüm | Ayar | Açıklama |
 |---|---|---|
 | Portal | `BaseUrl` | Maillerdeki "Bulguyu aç" bağlantısının adresi |
-| | `Units` | Birim listesi (formdaki açılır liste) |
 | | `ReminderDays` | Termine kaç gün kala hatırlatma gideceği |
 | | `ReminderHour` | Hatırlatmaların gönderilmeye başlayacağı saat |
 | | `OverdueCcEmails` | Gecikme maillerine bilgi olarak eklenecek adresler |
+| Lookups | `Units`, `IssueTypes`, `Platforms`, `Priorities`, `Products` | Listelerin **yalnızca ilk** değerleri. İlk çalıştırmada `Data/Settings/lookups.json` dosyasına kopyalanır; sonrasında listeler Ayarlar sayfasından yönetilir |
 | Storage | `DataPath`, `UploadPath` | JSON ve görsel klasörleri. **Sunucuda site klasörünün dışında olmalı** (yeni sürüm yüklerken silinmesin) |
 | | `MaxFileSizeMb`, `MaxFilesPerUpload` | Görsel sınırları |
 | Smtp | `Host`, `Port`, `Security` | Şirket SMTP relay bilgisi. `Security`: `None`, `StartTls`, `SslOnConnect`, `Auto` |
@@ -118,13 +126,14 @@ Yerelde:
 5. **IIS Yöneticisi:**
    - Uygulama havuzu: *.NET CLR sürümü = Yönetilen kod yok*, adı `BulguPortal`.
    - Site: fiziksel yol `D:\Sites\BulguPortal`, havuz `BulguPortal`, bağlama ör. `bulguportal.sirket.local`.
-   - Site → **Kimlik Doğrulama**: *Windows Kimlik Doğrulaması = Etkin*, *Anonim Kimlik Doğrulama = Devre dışı*.
+   - Site → **Kimlik Doğrulama**: *Windows Kimlik Doğrulaması = Etkin* ve *Anonim Kimlik Doğrulama = Etkin*.
+     Anonim açık olmalı ki giriş sayfası açılabilsin; Windows doğrulaması yalnızca "Windows oturumumla giriş yap" düğmesinde devreye girer. Diğer tüm sayfalar uygulama tarafından oturum ister.
 6. **Klasör yetkisi:** `D:\BulguPortalData` klasörüne `IIS AppPool\BulguPortal` hesabı için **Değiştir** yetkisi verin.
 7. **AD erişimi:** Havuz kimliği (ApplicationPoolIdentity), domain'e bağlı sunucuda bilgisayar hesabıyla AD'yi okuyabilir. Kısıtlı bir ortamdaysanız havuzu bir servis hesabıyla çalıştırın.
 8. **SMTP:** Sunucu IP'sinin şirket SMTP relay'inde izinli olduğunu BT ile teyit edin.
 9. **AD grupları:** `BulguPortal_Admin` ve `BulguPortal_Denetci` gruplarını oluşturun ve kullanıcıları ekleyin. Grup değişikliği kullanıcının oturumu yenilendiğinde geçerli olur.
 10. **DNS:** Gerekirse `bulguportal.sirket.local` kaydı açtırın. Tarayıcılarda otomatik giriş için adres *Yerel intranet* bölgesinde olmalıdır (genelde GPO ile tanımlıdır).
-11. **HTTPS (önerilir):** Şirket sertifikasıyla 443 bağlaması ekleyin ve `Portal:BaseUrl` değerini `https://` ile güncelleyin.
+11. **HTTPS (zorunlu sayın):** Giriş sayfasında AD şifresi gönderildiği için site mutlaka HTTPS ile yayınlanmalıdır. Şirket sertifikasıyla 443 bağlaması ekleyin, HTTP'yi HTTPS'e yönlendirin ve `Portal:BaseUrl` değerini `https://` ile güncelleyin.
 
 **Güncelleme:** Siteyi durdurun (veya `app_offline.htm` koyun), yeni `publish` çıktısını kopyalayın ve siteyi başlatın. Veri klasörü site dışında olduğu için etkilenmez.
 
@@ -153,5 +162,5 @@ Kodda değişiklik gerekmez.
 
 - Admin sayfası (birim listesi ve mail şablonlarını arayüzden yönetme)
 - Haftalık açık bulgu özeti maili
-- Bulgu kategorisi / denetim dönemi alanları
+- Release / sürüm alanı
 - Raporlama sayfası (birim bazında açık/geciken grafikleri)

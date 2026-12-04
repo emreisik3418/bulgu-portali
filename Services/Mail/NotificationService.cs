@@ -105,6 +105,10 @@ public sealed class NotificationService(MailQueue queue, IOptionsMonitor<PortalO
         sb.Append("<table cellpadding=\"6\" style=\"border-collapse:collapse;margin-top:8px\">");
         Row(sb, "Bulgu No", f.Id);
         Row(sb, "Başlık", f.Title);
+        Row(sb, "Tip", f.IssueType ?? "-");
+        Row(sb, "Ürün / Bileşen", (f.Product ?? "-") + (string.IsNullOrEmpty(f.Component) ? "" : " / " + f.Component));
+        Row(sb, "Platform", f.Platform ?? "-");
+        Row(sb, "Öncelik", f.Priority ?? "-");
         Row(sb, "Birim", f.Unit);
         Row(sb, "Risk", f.Risk.ToDisplay());
         Row(sb, "Aşama", f.Status.ToDisplay());

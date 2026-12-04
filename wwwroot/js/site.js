@@ -26,3 +26,8 @@ document.querySelectorAll('input[data-user-search]').forEach(function (input) {
         }, 300);
     });
 });
+
+// Açıklamadaki görsele tıklayınca tam boyutunu yeni sekmede aç.
+document.querySelectorAll('.rich-view img').forEach(function (img) {
+    img.addEventListener('click', function () { window.open(img.src, '_blank'); });
+});

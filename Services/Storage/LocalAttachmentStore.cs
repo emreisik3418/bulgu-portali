@@ -12,6 +12,10 @@ public interface IAttachmentStore
 
     Task<Attachment> SaveAsync(string findingId, IFormFile file, UserRef uploadedBy, CancellationToken ct = default);
 
+    /// <summary>Editörden gelen (önceden doğrulanmış) görsel baytlarını kaydeder.</summary>
+    Task<Attachment> SaveBytesAsync(string findingId, byte[] bytes, string extension, string originalName,
+        UserRef uploadedBy, bool inline, CancellationToken ct = default);
+
     /// <summary>Görselin diskteki yolu; dosya yoksa null.</summary>
     string? GetPhysicalPath(string findingId, Attachment attachment);
 
@@ -95,6 +99,31 @@ public sealed partial class LocalAttachmentStore : IAttachmentStore
         };
     }
 
+    public async Task<Attachment> SaveBytesAsync(string findingId, byte[] bytes, string extension, string originalName,
+        UserRef uploadedBy, bool inline, CancellationToken ct = default)
+    {
+        extension = extension.ToLowerInvariant();
+        if (!ContentTypes.ContainsKey(extension) || !LooksLikeImage(bytes))
+            throw new InvalidOperationException("Geçersiz görsel.");
+
+        var id = Guid.NewGuid().ToString("N");
+        var dir = Path.Combine(_root, SafeSegment(findingId));
+        Directory.CreateDirectory(dir);
+        await File.WriteAllBytesAsync(Path.Combine(dir, id + extension), bytes, ct);
+
+        return new Attachment
+        {
+            Id = id,
+            OriginalName = originalName,
+            StoredName = id + extension,
+            ContentType = ContentTypes[extension],
+            Size = bytes.Length,
+            UploadedBy = uploadedBy,
+            UploadedAt = DateTime.Now,
+            Inline = inline
+        };
+    }
+
     public string? GetPhysicalPath(string findingId, Attachment attachment)
     {
         var path = Path.GetFullPath(Path.Combine(_root, SafeSegment(findingId), Path.GetFileName(attachment.StoredName)));
@@ -108,7 +137,7 @@ public sealed partial class LocalAttachmentStore : IAttachmentStore
         if (path is not null) File.Delete(path);
     }
 
-    private static bool LooksLikeImage(ReadOnlySpan<byte> h) =>
+    public static bool LooksLikeImage(ReadOnlySpan<byte> h) =>
         (h.Length >= 3 && h[0] == 0xFF && h[1] == 0xD8 && h[2] == 0xFF) ||                       // JPEG
         (h.Length >= 8 && h[..8].SequenceEqual(new byte[] { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A })) || // PNG
         (h.Length >= 4 && h[0] == 'G' && h[1] == 'I' && h[2] == 'F' && h[3] == '8') ||           // GIF

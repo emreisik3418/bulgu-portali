@@ -1,0 +1,47 @@
+@page
+@model BulguPortal.Pages.Account.LoginModel
+@{
+    ViewData["Title"] = "Giriş";
+    Layout = "_AuthLayout";
+}
+
+<div class="login-card card">
+    <div class="card-body p-4">
+        <div class="text-center mb-4">
+            <div class="login-logo">BP</div>
+            <h1 class="h4 mb-1">Bulgu Portalı</h1>
+            <div class="text-muted small">Şirket (Active Directory) hesabınızla giriş yapın</div>
+        </div>
+
+        @if (TempData["Message"] is string message)
+        {
+            <div class="alert alert-success py-2 small">@message</div>
+        }
+        @if (Model.Error is not null)
+        {
+            <div class="alert alert-danger py-2 small">@Model.Error</div>
+        }
+
+        <a class="btn btn-primary w-100 mb-3" asp-page-handler="Windows" asp-route-returnUrl="@Model.ReturnUrl">
+            Windows oturumumla giriş yap
+        </a>
+
+        <div class="login-divider"><span>veya kullanıcı adı ve şifre ile</span></div>
+
+        <form method="post" asp-route-returnUrl="@Model.ReturnUrl">
+            <div class="mb-3">
+                <label class="form-label" for="UserName">Kullanıcı adı</label>
+                <input class="form-control" asp-for="UserName" placeholder="ad.soyad" autocomplete="username" autofocus />
+            </div>
+            <div class="mb-3">
+                <label class="form-label" for="Password">Şifre</label>
+                <input class="form-control" asp-for="Password" type="password" autocomplete="current-password" />
+            </div>
+            <button type="submit" class="btn btn-outline-primary w-100">Giriş yap</button>
+        </form>
+
+        <div class="text-muted small mt-3 text-center">
+            Bilgisayarınıza girdiğiniz kullanıcı adı ve şifreyi kullanın.
+        </div>
+    </div>
+</div>

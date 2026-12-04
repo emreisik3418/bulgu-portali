@@ -4,8 +4,10 @@
     ViewData["Title"] = $"{Model.Finding.Id} düzenle";
 }
 
+<link rel="stylesheet" href="~/lib/quill/quill.snow.css" />
+
 <div class="row justify-content-center">
-    <div class="col-xl-8">
+    <div class="col-xxl-9">
         <h1 class="h4 mb-3">@Model.Finding.Id düzenle</h1>
         <form method="post" class="card card-body">
             <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2"></div>
@@ -23,4 +25,6 @@
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
+    <script src="~/lib/quill/quill.js"></script>
+    <script src="~/js/finding-form.js" asp-append-version="true"></script>
 }

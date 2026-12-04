@@ -1,0 +1,157 @@
+@page
+@model BulguPortal.Pages.Admin.SettingsModel
+@{
+    ViewData["Title"] = "Ayarlar";
+
+    // Bir listenin altında, hangi değerlerin bulgularda kullanıldığını gösterir.
+    void UsageLine(string key)
+    {
+        if (Model.Usage.TryGetValue(key, out var u) && u.Count > 0)
+        {
+            <div class="form-text">
+                Kullanımda: @string.Join(", ", u.OrderByDescending(x => x.Value).Select(x => $"{x.Key} ({x.Value})"))
+            </div>
+        }
+    }
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
+    <div>
+        <h1 class="h4 mb-1">Ayarlar</h1>
+        <div class="text-muted small">Bulgu formundaki açılır listeleri buradan yönetin. Her satıra bir değer yazın; sıralama formdaki sırayı belirler.</div>
+    </div>
+    @if (Model.Current.UpdatedAt is { } at)
+    {
+        <div class="text-muted small">Son güncelleme: @at.ToString("dd.MM.yyyy HH:mm") · @Model.Current.UpdatedBy</div>
+    }
+</div>
+
+<div class="alert alert-info small py-2">
+    Bir değeri silmek veya yeniden adlandırmak mevcut bulguları değiştirmez; o bulgular eski değerle görünmeye devam eder
+    ve düzenlenirken eski değer seçili kalır.
+</div>
+
+<form method="post" id="settingsForm">
+    @if (!ViewData.ModelState.IsValid)
+    {
+        <div asp-validation-summary="All" class="alert alert-danger py-2"></div>
+    }
+
+    <div class="row g-4">
+        <div class="col-lg-3 col-md-6">
+            <div class="card h-100">
+                <div class="card-header fw-semibold">Tip</div>
+                <div class="card-body">
+                    <textarea class="form-control settings-list" asp-for="IssueTypesText" rows="8"></textarea>
+                    @{ UsageLine(nameof(Model.IssueTypesText)); }
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-3 col-md-6">
+            <div class="card h-100">
+                <div class="card-header fw-semibold">Platform</div>
+                <div class="card-body">
+                    <textarea class="form-control settings-list" asp-for="PlatformsText" rows="8"></textarea>
+                    @{ UsageLine(nameof(Model.PlatformsText)); }
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-3 col-md-6">
+            <div class="card h-100">
+                <div class="card-header fw-semibold">Öncelik</div>
+                <div class="card-body">
+                    <textarea class="form-control settings-list" asp-for="PrioritiesText" rows="8"></textarea>
+                    @{ UsageLine(nameof(Model.PrioritiesText)); }
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-3 col-md-6">
+            <div class="card h-100">
+                <div class="card-header fw-semibold">Birim</div>
+                <div class="card-body">
+                    <textarea class="form-control settings-list" asp-for="UnitsText" rows="8"></textarea>
+                    @{ UsageLine(nameof(Model.UnitsText)); }
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card mt-4">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <span class="fw-semibold">Ürünler ve bileşenler</span>
+            <button type="button" class="btn btn-outline-primary btn-sm" id="addProduct">+ Ürün ekle</button>
+        </div>
+        <div class="card-body">
+            <p class="text-muted small">Bileşen listesi boş bırakılan üründe formda bileşen sorulmaz.</p>
+            <div class="row g-3" id="productList">
+                @for (var i = 0; i < Model.Products.Count; i++)
+                {
+                    var count = Model.Usage.TryGetValue("Products", out var pu) && Model.Products[i].Name is { } n && pu.TryGetValue(n, out var c) ? c : 0;
+                    <div class="col-xl-3 col-lg-4 col-md-6 product-row">
+                        <div class="border rounded p-2 h-100 bg-white">
+                            <div class="d-flex gap-2 mb-2">
+                                <input class="form-control form-control-sm fw-semibold" name="Products[@i].Name" value="@Model.Products[i].Name" placeholder="Ürün adı" />
+                                <button type="button" class="btn btn-outline-danger btn-sm remove-product" title="Ürünü kaldır">✕</button>
+                            </div>
+                            <textarea class="form-control form-control-sm settings-list" name="Products[@i].ComponentsText" rows="5" placeholder="Bileşenler (her satıra bir)">@Model.Products[i].ComponentsText</textarea>
+                            @if (count > 0)
+                            {
+                                <div class="form-text">@count bulguda kullanılıyor</div>
+                            }
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="d-flex gap-2 mt-4">
+        <button type="submit" class="btn btn-primary">Kaydet</button>
+        <a class="btn btn-outline-secondary" asp-page="/Admin/Settings">Değişiklikleri geri al</a>
+    </div>
+</form>
+
+<template id="productTemplate">
+    <div class="col-xl-3 col-lg-4 col-md-6 product-row">
+        <div class="border rounded p-2 h-100 bg-white">
+            <div class="d-flex gap-2 mb-2">
+                <input class="form-control form-control-sm fw-semibold" data-field="Name" placeholder="Ürün adı" />
+                <button type="button" class="btn btn-outline-danger btn-sm remove-product" title="Ürünü kaldır">✕</button>
+            </div>
+            <textarea class="form-control form-control-sm settings-list" data-field="ComponentsText" rows="5" placeholder="Bileşenler (her satıra bir)"></textarea>
+        </div>
+    </div>
+</template>
+
+@section Scripts {
+    <script>
+        (function () {
+            var list = document.getElementById('productList');
+            var template = document.getElementById('productTemplate');
+
+            document.getElementById('addProduct').addEventListener('click', function () {
+                var node = template.content.firstElementChild.cloneNode(true);
+                list.appendChild(node);
+                node.querySelector('input').focus();
+            });
+
+            list.addEventListener('click', function (e) {
+                var btn = e.target.closest('.remove-product');
+                if (!btn) return;
+                var row = btn.closest('.product-row');
+                var name = row.querySelector('input').value;
+                if (!name || confirm('"' + name + '" ürünü kaldırılsın mı?')) row.remove();
+            });
+
+            // Sunucunun listeyi doğru okuması için alan adlarını sırayla yeniden numaralandır.
+            document.getElementById('settingsForm').addEventListener('submit', function () {
+                list.querySelectorAll('.product-row').forEach(function (row, i) {
+                    var input = row.querySelector('input');
+                    var area = row.querySelector('textarea');
+                    input.name = 'Products[' + i + '].Name';
+                    area.name = 'Products[' + i + '].ComponentsText';
+                });
+            });
+        })();
+    </script>
+}

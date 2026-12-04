@@ -38,6 +38,8 @@ a.stat-card:hover { background: #f8fafc; }
 .st-kapandi { background: #2e7d32; }
 .st-iptal { background: #475467; }
 
+.badge.prio { background: #e4e7ec; color: #344054; font-weight: 500; }
+
 /* Risk rozetleri */
 .badge.risk { font-weight: 500; }
 .rk-dusuk { background: #d1fadf; color: #05603a; }
@@ -74,3 +76,28 @@ a.stat-card:hover { background: #f8fafc; }
     content: ""; position: absolute; left: -1.38rem; top: .35rem; width: .7rem; height: .7rem;
     border-radius: 50%; background: var(--portal); border: 2px solid #fff;
 }
+
+/* Açıklama editörü (Quill) */
+.rich-field .ql-toolbar.ql-snow { background: #fff; border-radius: .375rem .375rem 0 0; border-color: #dee2e6; }
+.rich-field .ql-container.ql-snow { background: #fff; border-radius: 0 0 .375rem .375rem; border-color: #dee2e6; font-family: inherit; font-size: 1rem; }
+.rich-field .ql-editor { min-height: 280px; max-height: 70vh; overflow-y: auto; }
+.ql-editor img { max-width: 100%; height: auto; }
+
+/* Açıklamanın detay sayfasında gösterimi */
+.rich-view.ql-snow { border: 0; }
+.rich-view .ql-editor { padding: 0; height: auto; overflow: visible; font-size: 1rem; line-height: 1.5; }
+.rich-view .ql-editor img { cursor: zoom-in; border: 1px solid #e3e7ee; border-radius: .25rem; margin: .25rem 0; }
+
+/* Giriş sayfası */
+.auth-body { min-height: 100vh; background: linear-gradient(160deg, #1f4e79 0%, #173b5c 45%, #f4f6f9 45%); }
+.auth-main { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 1.5rem; }
+.login-card { width: 100%; max-width: 400px; border: 0; box-shadow: 0 10px 30px rgba(16, 24, 40, .15); }
+.login-logo {
+    width: 52px; height: 52px; border-radius: 12px; margin: 0 auto .75rem; background: var(--portal); color: #fff;
+    display: flex; align-items: center; justify-content: center; font-weight: 700; letter-spacing: .05em;
+}
+.login-divider { display: flex; align-items: center; gap: .75rem; color: #667085; font-size: .8rem; margin: .25rem 0 1rem; }
+.login-divider::before, .login-divider::after { content: ""; flex: 1; border-top: 1px solid #e3e7ee; }
+
+/* Ayarlar */
+.settings-list { font-size: .9rem; line-height: 1.6; }

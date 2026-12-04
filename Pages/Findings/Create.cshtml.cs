@@ -2,6 +2,8 @@ using BulguPortal.Models;
 using BulguPortal.Options;
 using BulguPortal.Security;
 using BulguPortal.Services.Mail;
+using BulguPortal.Services.RichText;
+using BulguPortal.Services.Settings;
 using BulguPortal.Services.Storage;
 using BulguPortal.Services.Users;
 using BulguPortal.Services.Workflow;
@@ -15,34 +17,33 @@ namespace BulguPortal.Pages.Findings;
 [Authorize(Policy = Policies.Denetci)]
 public class CreateModel(
     IFindingRepository repository,
-    IAttachmentStore attachments,
     IUserDirectory directory,
     FindingWorkflow workflow,
+    RichTextService richText,
     NotificationService notifications,
-    IOptions<PortalOptions> portal,
+    LookupStore lookups,
     IOptions<StorageOptions> storage) : PageModel
 {
     [BindProperty] public FindingInput Input { get; set; } = new();
-    [BindProperty] public List<IFormFile> Images { get; set; } = new();
 
     /// <summary>İşaretliyse bulgu doğrudan sorumluya atanır ve mail gider; değilse taslak kalır.</summary>
     [BindProperty] public bool Publish { get; set; } = true;
 
-    public StorageOptions Storage => storage.Value;
-
     public void OnGet()
     {
         Input.DueDate = DateOnly.FromDateTime(DateTime.Today.AddDays(30));
-        ViewData["Units"] = portal.Value.Units;
+        SetViewData();
     }
 
     public async Task<IActionResult> OnPostAsync(CancellationToken ct)
     {
-        ViewData["Units"] = portal.Value.Units;
+        SetViewData();
         var today = DateOnly.FromDateTime(DateTime.Today);
 
         if (Input.DueDate is { } due && due < today)
             ModelState.AddModelError("Input.DueDate", "Termin geçmiş bir tarih olamaz.");
+
+        Input.ValidateLookups(lookups.Current, ModelState);
 
         UserRef? assignee = null;
         if (!string.IsNullOrWhiteSpace(Input.AssigneeUserName))
@@ -56,41 +57,36 @@ public class CreateModel(
             ModelState.AddModelError("Input.AssigneeUserName", "Yayınlamak için sorumlu seçin veya taslak olarak kaydedin.");
         }
 
-        Images = Images.Where(i => i.Length > 0).ToList();
-        if (Images.Count > Storage.MaxFilesPerUpload)
-            ModelState.AddModelError(nameof(Images), $"En fazla {Storage.MaxFilesPerUpload} görsel yükleyebilirsiniz.");
-        foreach (var img in Images)
-        {
-            var error = await attachments.ValidateAsync(img, ct);
-            if (error is not null) ModelState.AddModelError(nameof(Images), error);
-        }
+        var description = Input.Description ?? "";
+        if (!RichTextService.HasContent(description))
+            ModelState.AddModelError("Input.Description", "Açıklama zorunludur.");
+        var (images, imageErrors) = richText.ParseInlineImages(description);
+        foreach (var e in imageErrors) ModelState.AddModelError("Input.Description", e);
 
         if (!ModelState.IsValid) return Page();
 
         var actor = directory.FromPrincipal(User);
         var now = DateTime.Now;
 
-        var created = await repository.CreateAsync(new Finding
+        var finding = new Finding
         {
-            Title = Input.Title.Trim(),
-            Description = Input.Description.Trim(),
-            Unit = Input.Unit,
-            Risk = Input.Risk,
-            DueDate = Input.DueDate!.Value,
             Assignee = assignee,
             CreatedBy = actor,
             CreatedAt = now,
             Status = FindingStatus.Taslak,
             History = { new StatusChange { At = now, By = actor, To = FindingStatus.Taslak, Action = "Bulgu oluşturuldu" } }
-        }, ct);
+        };
+        Input.ApplyTo(finding);
+        var created = await repository.CreateAsync(finding, ct);
 
-        if (Images.Count > 0)
+        // Bulgu numarası belli olduktan sonra editördeki görseller bulgunun klasörüne taşınır.
+        var (html, inline) = await richText.StoreInlineImagesAsync(
+            created.Id, description, images, actor, Request.PathBase.Value ?? "", ct);
+        created = await repository.UpdateAsync(created.Id, f =>
         {
-            var saved = new List<Attachment>();
-            foreach (var img in Images)
-                saved.Add(await attachments.SaveAsync(created.Id, img, actor, ct));
-            created = await repository.UpdateAsync(created.Id, f => f.Attachments.AddRange(saved), ct: ct);
-        }
+            f.Description = html;
+            f.Attachments.AddRange(inline);
+        }, ct: ct);
 
         if (Publish)
         {
@@ -104,5 +100,11 @@ public class CreateModel(
             ? $"{created.Id} oluşturuldu ve {assignee} kişisine atandı."
             : $"{created.Id} taslak olarak kaydedildi.";
         return RedirectToPage("Details", new { id = created.Id });
+    }
+
+    private void SetViewData()
+    {
+        ViewData["Lookups"] = lookups.Current;
+        ViewData["MaxFileSizeMb"] = storage.Value.MaxFileSizeMb;
     }
 }

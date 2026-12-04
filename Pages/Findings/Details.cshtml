@@ -6,11 +6,19 @@
     var today = DateOnly.FromDateTime(DateTime.Today);
 }
 
+<link rel="stylesheet" href="~/lib/quill/quill.snow.css" />
+
 <div class="d-flex flex-wrap gap-2 justify-content-between align-items-start mb-3">
     <div>
-        <div class="text-muted small">@f.Id · @f.Unit</div>
+        <div class="text-muted small">
+            @f.Id · @(f.IssueType ?? "-") · @(f.Product ?? "-")@(string.IsNullOrEmpty(f.Component) ? "" : " / " + f.Component)
+        </div>
         <h1 class="h4 mb-1">@f.Title</h1>
         <partial name="_StatusBadge" model="f.Status" />
+        @if (!string.IsNullOrEmpty(f.Priority))
+        {
+            <span class="badge prio">Öncelik: @f.Priority</span>
+        }
         <span class="badge risk @f.Risk.CssClass()">Risk: @f.Risk.ToDisplay()</span>
         @if (f.IsOverdue(today))
         {
@@ -31,7 +39,9 @@
     <div class="col-lg-8">
         <div class="card mb-4">
             <div class="card-header fw-semibold">Bulgu açıklaması</div>
-            <div class="card-body pre-wrap">@f.Description</div>
+            <div class="card-body">
+                <div class="ql-snow rich-view"><div class="ql-editor">@Html.Raw(Model.DescriptionHtml)</div></div>
+            </div>
         </div>
 
         @if (!string.IsNullOrWhiteSpace(f.ActionPlan))
@@ -43,16 +53,16 @@
         }
 
         <div class="card mb-4" id="gorseller">
-            <div class="card-header fw-semibold">Görseller (@f.Attachments.Count)</div>
+            <div class="card-header fw-semibold">Ek görseller / kanıtlar (@Model.GalleryImages.Count())</div>
             <div class="card-body">
-                @if (f.Attachments.Count == 0)
+                @if (!Model.GalleryImages.Any())
                 {
-                    <p class="text-muted">Görsel yok.</p>
+                    <p class="text-muted">Ek görsel yok. Açıklamadaki görseller yukarıda gösterilir.</p>
                 }
                 else
                 {
                     <div class="gallery">
-                        @foreach (var a in f.Attachments.OrderBy(a => a.UploadedAt))
+                        @foreach (var a in Model.GalleryImages)
                         {
                             var url = Url.Content($"~/files/{f.Id}/{a.Id}");
                             <figure class="gallery-item">
@@ -107,6 +117,16 @@
         <div class="card mb-4">
             <div class="card-body">
                 <dl class="info-list mb-0">
+                    <dt>Tip</dt>
+                    <dd>@(f.IssueType ?? "-")</dd>
+                    <dt>Ürün / Bileşen</dt>
+                    <dd>@(f.Product ?? "-")@(string.IsNullOrEmpty(f.Component) ? "" : " / " + f.Component)</dd>
+                    <dt>Platform</dt>
+                    <dd>@(f.Platform ?? "-")</dd>
+                    <dt>Öncelik</dt>
+                    <dd>@(f.Priority ?? "-")</dd>
+                    <dt>Birim</dt>
+                    <dd>@(string.IsNullOrEmpty(f.Unit) ? "-" : f.Unit)</dd>
                     <dt>Sorumlu</dt>
                     <dd>@(f.Assignee?.ToString() ?? "-") @if (!string.IsNullOrEmpty(f.Assignee?.Email)) { <br /><span class="small text-muted">@f.Assignee.Email</span> }</dd>
                     <dt>Termin</dt>

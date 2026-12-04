@@ -33,6 +33,34 @@
             </select>
         </div>
         <div class="col-6 col-md-2">
+            <label class="form-label small mb-1">Tip</label>
+            <select class="form-select form-select-sm" name="type">
+                <option value="">Tümü</option>
+                @foreach (var v in Model.Lookups.IssueTypes) { <option value="@v" selected="@(Model.Type == v)">@v</option> }
+            </select>
+        </div>
+        <div class="col-6 col-md-2">
+            <label class="form-label small mb-1">Ürün</label>
+            <select class="form-select form-select-sm" name="product">
+                <option value="">Tümü</option>
+                @foreach (var v in Model.Lookups.Products.Select(p => p.Name)) { <option value="@v" selected="@(Model.Product == v)">@v</option> }
+            </select>
+        </div>
+        <div class="col-6 col-md-2">
+            <label class="form-label small mb-1">Platform</label>
+            <select class="form-select form-select-sm" name="platform">
+                <option value="">Tümü</option>
+                @foreach (var v in Model.Lookups.Platforms) { <option value="@v" selected="@(Model.Platform == v)">@v</option> }
+            </select>
+        </div>
+        <div class="col-6 col-md-2">
+            <label class="form-label small mb-1">Öncelik</label>
+            <select class="form-select form-select-sm" name="priority">
+                <option value="">Tümü</option>
+                @foreach (var v in Model.Lookups.Priorities) { <option value="@v" selected="@(Model.Priority == v)">@v</option> }
+            </select>
+        </div>
+        <div class="col-6 col-md-2">
             <label class="form-label small mb-1">Birim</label>
             <select class="form-select form-select-sm" name="unit">
                 <option value="">Tümü</option>
@@ -42,7 +70,7 @@
                 }
             </select>
         </div>
-        <div class="col-6 col-md-1">
+        <div class="col-6 col-md-2">
             <label class="form-label small mb-1">Risk</label>
             <select class="form-select form-select-sm" name="risk">
                 <option value="">Tümü</option>
@@ -56,7 +84,7 @@
             <label class="form-check mb-0"><input class="form-check-input" type="checkbox" name="mine" value="true" checked="@Model.Mine" /> Bana ait</label>
             <label class="form-check mb-0"><input class="form-check-input" type="checkbox" name="overdue" value="true" checked="@Model.Overdue" /> Yalnızca gecikenler</label>
         </div>
-        <div class="col-md-2 d-flex gap-2">
+        <div class="col-md-2 d-flex gap-2 align-items-end">
             <button class="btn btn-primary btn-sm" type="submit">Filtrele</button>
             <a class="btn btn-link btn-sm" asp-page="Index">Temizle</a>
         </div>

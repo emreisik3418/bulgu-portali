@@ -13,9 +13,19 @@ public class Finding
     public int Version { get; set; }
 
     public string Title { get; set; } = "";
+
+    /// <summary>Editörden gelen, sunucuda temizlenmiş HTML. Eski kayıtlarda düz metin olabilir.</summary>
     public string Description { get; set; } = "";
+
     public string Unit { get; set; } = "";
     public RiskLevel Risk { get; set; } = RiskLevel.Orta;
+
+    // Sınıflandırma alanları (değer listeleri appsettings.json → Lookups)
+    public string? IssueType { get; set; }
+    public string? Platform { get; set; }
+    public string? Product { get; set; }
+    public string? Component { get; set; }
+    public string? Priority { get; set; }
 
     public FindingStatus Status { get; set; } = FindingStatus.Taslak;
 
@@ -75,6 +85,9 @@ public class Attachment
     public long Size { get; set; }
     public UserRef UploadedBy { get; set; } = new();
     public DateTime UploadedAt { get; set; }
+
+    /// <summary>Açıklama editörüne yapıştırılan görsel. Galeride ayrıca gösterilmez.</summary>
+    public bool Inline { get; set; }
 }
 
 public class Comment

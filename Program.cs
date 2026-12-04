@@ -5,10 +5,12 @@ using BulguPortal.Options;
 using BulguPortal.Security;
 using BulguPortal.Services.Background;
 using BulguPortal.Services.Mail;
+using BulguPortal.Services.RichText;
+using BulguPortal.Services.Settings;
 using BulguPortal.Services.Storage;
 using BulguPortal.Services.Users;
 using BulguPortal.Services.Workflow;
-using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.Negotiate;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.Localization;
@@ -21,17 +23,38 @@ builder.Services.Configure<StorageOptions>(builder.Configuration.GetSection(Stor
 builder.Services.Configure<SmtpOptions>(builder.Configuration.GetSection(SmtpOptions.Section));
 builder.Services.Configure<RoleOptions>(builder.Configuration.GetSection(RoleOptions.Section));
 builder.Services.Configure<DirectoryOptions>(builder.Configuration.GetSection(DirectoryOptions.Section));
+builder.Services.Configure<LookupOptions>(builder.Configuration.GetSection(LookupOptions.Section));
 
 // Görsel yükleme boyut sınırları (Kestrel, IIS ve form okuyucu için aynı değer)
 var storage = builder.Configuration.GetSection(StorageOptions.Section).Get<StorageOptions>() ?? new StorageOptions();
 var maxRequestBytes = storage.MaxRequestSizeMb * 1024L * 1024L;
 builder.WebHost.ConfigureKestrel(k => k.Limits.MaxRequestBodySize = maxRequestBytes);
 builder.Services.Configure<IISServerOptions>(o => o.MaxRequestBodySize = maxRequestBytes);
-builder.Services.Configure<FormOptions>(o => o.MultipartBodyLengthLimit = maxRequestBytes);
+builder.Services.Configure<FormOptions>(o =>
+{
+    o.MultipartBodyLengthLimit = maxRequestBytes;
+    // Açıklama alanı editöre yapıştırılan görselleri (base64) taşıdığı için büyük olabilir.
+    o.ValueLengthLimit = (int)Math.Min(maxRequestBytes, int.MaxValue);
+});
 
-// ---------- Windows (AD) kimlik doğrulama ----------
-// Yerelde Kestrel Negotiate (Kerberos/NTLM) ile, IIS'te IIS'in Windows Authentication'ı ile çalışır.
-builder.Services.AddAuthentication(NegotiateDefaults.AuthenticationScheme).AddNegotiate();
+// ---------- Kimlik doğrulama ----------
+// Oturum çerezle tutulur. Giriş sayfasında iki yol var:
+//   1) Kullanıcı adı + şifre → Active Directory'ye doğrulatılır (AdAuthenticator)
+//   2) "Windows oturumumla giriş yap" → Negotiate (Kerberos/NTLM). IIS'te IIS'in Windows Authentication'ı kullanılır.
+builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+    .AddCookie(o =>
+    {
+        o.LoginPath = "/Account/Login";
+        o.LogoutPath = "/Account/Logout";
+        o.AccessDeniedPath = "/Account/AccessDenied";
+        o.Cookie.Name = "BulguPortal.Auth";
+        o.Cookie.HttpOnly = true;
+        o.Cookie.SameSite = SameSiteMode.Lax;
+        o.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
+        o.ExpireTimeSpan = TimeSpan.FromHours(8);
+        o.SlidingExpiration = true;
+    })
+    .AddNegotiate();
 builder.Services.AddAuthorization(o =>
 {
     // Tüm sayfalar oturum ister.
@@ -39,7 +62,10 @@ builder.Services.AddAuthorization(o =>
     o.AddPolicy(Policies.Denetci, p => p.RequireAssertion(c => c.User.IsDenetci()));
     o.AddPolicy(Policies.Admin, p => p.RequireAssertion(c => c.User.IsAdmin()));
 });
-builder.Services.AddTransient<IClaimsTransformation, AdGroupRoleTransformation>();
+builder.Services.AddSingleton<RoleResolver>();
+builder.Services.AddSingleton<AdAuthenticator>();
+builder.Services.AddSingleton<LoginThrottle>();
+builder.Services.AddSingleton<SignInService>();
 
 // ---------- Uygulama servisleri ----------
 builder.Services.AddMemoryCache();
@@ -47,6 +73,8 @@ builder.Services.AddSingleton<IFindingRepository, JsonFindingRepository>();
 builder.Services.AddSingleton<IAttachmentStore, LocalAttachmentStore>();
 builder.Services.AddSingleton<IUserDirectory, UserDirectory>();
 builder.Services.AddSingleton<FindingWorkflow>();
+builder.Services.AddSingleton<RichTextService>();
+builder.Services.AddSingleton<LookupStore>();
 
 builder.Services.AddSingleton<MailQueue>();
 builder.Services.AddSingleton<MailLog>();

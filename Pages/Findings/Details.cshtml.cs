@@ -2,6 +2,7 @@ using BulguPortal.Models;
 using BulguPortal.Options;
 using BulguPortal.Security;
 using BulguPortal.Services.Mail;
+using BulguPortal.Services.RichText;
 using BulguPortal.Services.Storage;
 using BulguPortal.Services.Users;
 using BulguPortal.Services.Workflow;
@@ -25,6 +26,7 @@ public class DetailsModel(
     IUserDirectory directory,
     FindingWorkflow workflow,
     NotificationService notifications,
+    RichTextService richText,
     IOptions<StorageOptions> storage) : PageModel
 {
     public Finding Finding { get; private set; } = null!;
@@ -32,6 +34,12 @@ public class DetailsModel(
     public bool CanUpload { get; private set; }
     public bool CanEdit { get; private set; }
     public StorageOptions Storage => storage.Value;
+
+    /// <summary>Gösterim için yeniden temizlenmiş açıklama HTML'i (eski düz metin kayıtlar paragraflara çevrilir).</summary>
+    public string DescriptionHtml => richText.Sanitize(RichTextService.ToHtml(Finding.Description), Request.PathBase.Value ?? "");
+
+    /// <summary>Galeride gösterilecek görseller (açıklamaya gömülü olanlar hariç).</summary>
+    public IEnumerable<Attachment> GalleryImages => Finding.Attachments.Where(a => !a.Inline).OrderBy(a => a.UploadedAt);
 
     [BindProperty] public int Version { get; set; }
     [BindProperty] public WorkflowForm Wf { get; set; } = new();

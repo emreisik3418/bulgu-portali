@@ -4,20 +4,15 @@
     ViewData["Title"] = "Yeni Bulgu";
 }
 
+<link rel="stylesheet" href="~/lib/quill/quill.snow.css" />
+
 <div class="row justify-content-center">
-    <div class="col-xl-8">
+    <div class="col-xxl-9">
         <h1 class="h4 mb-3">Yeni Bulgu</h1>
-        <form method="post" enctype="multipart/form-data" class="card card-body">
+        <form method="post" class="card card-body">
             <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2"></div>
 
             <partial name="_FindingFields" for="Input" />
-
-            <div class="mb-3">
-                <label class="form-label" for="Images">Bulgu görselleri</label>
-                <input class="form-control" type="file" id="Images" name="Images" multiple accept=".jpg,.jpeg,.png,.gif,.webp" />
-                <div class="form-text">JPG, PNG, GIF veya WEBP; dosya başına en fazla @Model.Storage.MaxFileSizeMb MB, en fazla @Model.Storage.MaxFilesPerUpload dosya.</div>
-                <span asp-validation-for="Images" class="text-danger small"></span>
-            </div>
 
             <div class="form-check mb-3">
                 <input class="form-check-input" asp-for="Publish" />
@@ -35,4 +30,6 @@
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
+    <script src="~/lib/quill/quill.js"></script>
+    <script src="~/js/finding-form.js" asp-append-version="true"></script>
 }

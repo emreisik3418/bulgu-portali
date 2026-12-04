@@ -1,6 +1,5 @@
 using System.Security.Claims;
 using BulguPortal.Options;
-using Microsoft.AspNetCore.Authentication;
 using Microsoft.Extensions.Options;
 
 namespace BulguPortal.Security;
@@ -38,38 +37,25 @@ public static class UserExtensions
 }
 
 /// <summary>
-/// Windows oturumundaki AD grup üyeliklerini uygulama rollerine çevirir.
+/// Kullanıcının AD gruplarını uygulama rollerine çevirir. Giriş anında bir kez çalışır;
+/// roller oturum çerezine yazılır. Grup değişikliği bir sonraki girişte geçerli olur.
 /// Rol tanımı olmayan her domain kullanıcısı bulguları görebilir, yorum yazabilir
 /// ve kendisine atanan bulgularda işlem yapabilir.
 /// </summary>
-public sealed class AdGroupRoleTransformation(
-    IOptionsMonitor<RoleOptions> options,
-    ILogger<AdGroupRoleTransformation> logger) : IClaimsTransformation
+public sealed class RoleResolver(IOptionsMonitor<RoleOptions> options, ILogger<RoleResolver> logger)
 {
-    private const string MarkerClaim = "bulguportal:roles";
-
-    public Task<ClaimsPrincipal> TransformAsync(ClaimsPrincipal principal)
+    /// <param name="userName">DOMAIN\kullanici</param>
+    /// <param name="isInGroup">"DOMAIN\Grup" adını alıp kullanıcının o grupta olup olmadığını döner.</param>
+    public List<string> Resolve(string userName, Func<string, bool> isInGroup)
     {
-        if (principal.Identity?.IsAuthenticated != true || principal.HasClaim(c => c.Type == MarkerClaim))
-            return Task.FromResult(principal);
-
         var o = options.CurrentValue;
-        var name = principal.Identity.Name ?? "";
-
-        var identity = new ClaimsIdentity();
-        identity.AddClaim(new Claim(MarkerClaim, "1"));
-
-        if (Matches(principal, name, o.AdminGroups, o.AdminUsers))
-            identity.AddClaim(new Claim(ClaimTypes.Role, AppRoles.Admin));
-
-        if (Matches(principal, name, o.DenetciGroups, o.DenetciUsers))
-            identity.AddClaim(new Claim(ClaimTypes.Role, AppRoles.Denetci));
-
-        principal.AddIdentity(identity);
-        return Task.FromResult(principal);
+        var roles = new List<string>();
+        if (Matches(userName, isInGroup, o.AdminGroups, o.AdminUsers)) roles.Add(AppRoles.Admin);
+        if (Matches(userName, isInGroup, o.DenetciGroups, o.DenetciUsers)) roles.Add(AppRoles.Denetci);
+        return roles;
     }
 
-    private bool Matches(ClaimsPrincipal principal, string userName, List<string> groups, List<string> users)
+    private bool Matches(string userName, Func<string, bool> isInGroup, List<string> groups, List<string> users)
     {
         if (users.Any(u => string.Equals(u, userName, StringComparison.OrdinalIgnoreCase)))
             return true;
@@ -78,9 +64,7 @@ public sealed class AdGroupRoleTransformation(
         {
             try
             {
-                // Windows kimliğinde grup SID'leri token'da gelir; IsInRole "DOMAIN\Grup" ile kontrol eder.
-                if (principal.IsInRole(group))
-                    return true;
+                if (isInGroup(group)) return true;
             }
             catch (Exception ex)
             {

@@ -1,50 +1,110 @@
 @model BulguPortal.Pages.Findings.FindingInput
 @{
-    var units = (IEnumerable<string>?)ViewData["Units"] ?? Array.Empty<string>();
+    var lookups = (BulguPortal.Services.Settings.LookupSettings?)ViewData["Lookups"] ?? new BulguPortal.Services.Settings.LookupSettings();
+    var units = lookups.Units;
+    var maxMb = ViewData["MaxFileSizeMb"] ?? 5;
+
+    // Düzenlemede, listeden kaldırılmış eski bir değer seçili kalabilsin.
+    IEnumerable<string> With(IEnumerable<string> list, string? current) =>
+        string.IsNullOrEmpty(current) || list.Contains(current) ? list : list.Append(current);
 }
+
 <div class="mb-3">
     <label asp-for="Title" class="form-label"></label>
-    <input asp-for="Title" class="form-control" />
+    <input asp-for="Title" class="form-control" placeholder="Bulguyu kısaca özetleyin" />
     <span asp-validation-for="Title" class="text-danger small"></span>
 </div>
-<div class="mb-3">
-    <label asp-for="Description" class="form-label"></label>
-    <textarea asp-for="Description" class="form-control" rows="6"></textarea>
-    <span asp-validation-for="Description" class="text-danger small"></span>
-</div>
+
 <div class="row g-3 mb-3">
     <div class="col-md-4">
-        <label asp-for="Unit" class="form-label"></label>
-        <select asp-for="Unit" class="form-select">
+        <label asp-for="IssueType" class="form-label"></label>
+        <select asp-for="IssueType" class="form-select">
             <option value="">Seçin…</option>
-            @foreach (var u in units)
+            @foreach (var v in With(lookups.IssueTypes, Model.IssueType)) { <option value="@v">@v</option> }
+        </select>
+        <span asp-validation-for="IssueType" class="text-danger small"></span>
+    </div>
+    <div class="col-md-4">
+        <label asp-for="Product" class="form-label"></label>
+        <select asp-for="Product" class="form-select" data-product-select>
+            <option value="">Seçin…</option>
+            @foreach (var v in With(lookups.Products.Select(p => p.Name), Model.Product)) { <option value="@v">@v</option> }
+        </select>
+        <span asp-validation-for="Product" class="text-danger small"></span>
+    </div>
+    <div class="col-md-4">
+        <label asp-for="Component" class="form-label"></label>
+        <select asp-for="Component" class="form-select" data-component-select>
+            <option value="">Seçin…</option>
+            @foreach (var p in lookups.Products)
             {
-                <option value="@u">@u</option>
+                foreach (var c in p.Components)
+                {
+                    <option value="@c" data-product="@p.Name">@c</option>
+                }
+            }
+            @if (!string.IsNullOrEmpty(Model.Component) &&
+                 !lookups.Products.Any(p => p.Name == Model.Product && p.Components.Contains(Model.Component)))
+            {
+                <option value="@Model.Component" data-product="@Model.Product">@Model.Component</option>
             }
         </select>
-        <span asp-validation-for="Unit" class="text-danger small"></span>
+        <span asp-validation-for="Component" class="text-danger small"></span>
+    </div>
+
+    <div class="col-md-4">
+        <label asp-for="Platform" class="form-label"></label>
+        <select asp-for="Platform" class="form-select">
+            <option value="">Seçin…</option>
+            @foreach (var v in With(lookups.Platforms, Model.Platform)) { <option value="@v">@v</option> }
+        </select>
+        <span asp-validation-for="Platform" class="text-danger small"></span>
+    </div>
+    <div class="col-md-4">
+        <label asp-for="Priority" class="form-label"></label>
+        <select asp-for="Priority" class="form-select">
+            <option value="">Seçin…</option>
+            @foreach (var v in With(lookups.Priorities, Model.Priority)) { <option value="@v">@v</option> }
+        </select>
+        <span asp-validation-for="Priority" class="text-danger small"></span>
     </div>
     <div class="col-md-4">
         <label asp-for="Risk" class="form-label"></label>
         <select asp-for="Risk" class="form-select">
-            @foreach (var r in Enum.GetValues<RiskLevel>())
-            {
-                <option value="@r">@r.ToDisplay()</option>
-            }
+            @foreach (var r in Enum.GetValues<RiskLevel>()) { <option value="@r">@r.ToDisplay()</option> }
         </select>
+    </div>
+
+    <div class="col-md-4">
+        <label asp-for="Unit" class="form-label"></label>
+        <select asp-for="Unit" class="form-select">
+            <option value="">Seçin…</option>
+            @foreach (var u in With(units, Model.Unit)) { <option value="@u">@u</option> }
+        </select>
+        <span asp-validation-for="Unit" class="text-danger small"></span>
     </div>
     <div class="col-md-4">
         <label asp-for="DueDate" class="form-label"></label>
         <input asp-for="DueDate" type="date" asp-format="{0:yyyy-MM-dd}" class="form-control" />
         <span asp-validation-for="DueDate" class="text-danger small"></span>
     </div>
+    <div class="col-md-4">
+        <label asp-for="AssigneeUserName" class="form-label"></label>
+        <input asp-for="AssigneeUserName" class="form-control" list="userOptions" autocomplete="off"
+               placeholder="İsim yazarak arayın"
+               data-user-search="@Url.Content("~/api/users")" />
+        <datalist id="userOptions"></datalist>
+        <span asp-validation-for="AssigneeUserName" class="text-danger small"></span>
+    </div>
 </div>
-<div class="mb-3">
-    <label asp-for="AssigneeUserName" class="form-label"></label>
-    <input asp-for="AssigneeUserName" class="form-control" list="userOptions" autocomplete="off"
-           placeholder="İsim yazarak arayın veya DOMAIN\kullanici girin"
-           data-user-search="@Url.Content("~/api/users")" />
-    <datalist id="userOptions"></datalist>
-    <div class="form-text">Sorumlunun e-posta adresi Active Directory'den alınır.</div>
-    <span asp-validation-for="AssigneeUserName" class="text-danger small"></span>
+
+<div class="mb-3 rich-field">
+    <label class="form-label">Açıklama</label>
+    <input type="hidden" asp-for="Description" />
+    <div class="rich-editor"></div>
+    <div class="form-text">
+        Ekran görüntüsünü <b>Ctrl+V</b> ile yapıştırabilir, görsel dosyasını sürükleyip bırakabilir
+        veya araç çubuğundaki görsel düğmesini kullanabilirsiniz (görsel başına en fazla @maxMb MB).
+    </div>
+    <span asp-validation-for="Description" class="text-danger small"></span>
 </div>

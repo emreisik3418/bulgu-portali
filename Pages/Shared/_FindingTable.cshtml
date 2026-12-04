@@ -11,12 +11,14 @@ else
                 <tr>
                     <th>No</th>
                     <th>Başlık</th>
-                    <th>Birim</th>
+                    <th>Tip</th>
+                    <th>Ürün / Bileşen</th>
+                    <th>Platform</th>
+                    <th>Öncelik</th>
                     <th>Risk</th>
                     <th>Aşama</th>
                     <th>Sorumlu</th>
                     <th>Termin</th>
-                    <th class="text-end">Görsel</th>
                 </tr>
             </thead>
             <tbody>
@@ -25,12 +27,14 @@ else
                     <tr>
                         <td class="text-nowrap"><a asp-page="/Findings/Details" asp-route-id="@f.Id">@f.Id</a></td>
                         <td><a class="text-reset" asp-page="/Findings/Details" asp-route-id="@f.Id">@f.Title</a></td>
-                        <td>@f.Unit</td>
+                        <td class="text-nowrap">@f.IssueType</td>
+                        <td>@f.Product@(string.IsNullOrEmpty(f.Component) ? "" : " / " + f.Component)</td>
+                        <td class="text-nowrap">@f.Platform</td>
+                        <td class="text-nowrap">@f.Priority</td>
                         <td><span class="badge risk @f.Risk.CssClass()">@f.Risk.ToDisplay()</span></td>
                         <td><partial name="_StatusBadge" model="f.Status" /></td>
                         <td>@(f.Assignee?.ToString() ?? "-")</td>
                         <td class="text-nowrap"><partial name="_DueDate" model="f" /></td>
-                        <td class="text-end">@(f.Attachments.Count > 0 ? f.Attachments.Count.ToString() : "")</td>
                     </tr>
                 }
             </tbody>

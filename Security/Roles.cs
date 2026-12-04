@@ -57,7 +57,11 @@ public sealed class RoleResolver(IOptionsMonitor<RoleOptions> options, ILogger<R
 
     private bool Matches(string userName, Func<string, bool> isInGroup, List<string> groups, List<string> users)
     {
-        if (users.Any(u => string.Equals(u, userName, StringComparison.OrdinalIgnoreCase)))
+        // "DOMAIN\sicil" tam eşleşir; domain yazılmadıysa ("sicil") yalnızca kullanıcı adı karşılaştırılır.
+        var sam = userName.Contains('\\') ? userName[(userName.IndexOf('\\') + 1)..] : userName;
+        if (users.Select(u => u.Trim()).Any(u =>
+                string.Equals(u, userName, StringComparison.OrdinalIgnoreCase) ||
+                (!u.Contains('\\') && string.Equals(u, sam, StringComparison.OrdinalIgnoreCase))))
             return true;
 
         foreach (var group in groups.Where(g => !string.IsNullOrWhiteSpace(g)))

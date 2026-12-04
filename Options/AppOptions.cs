@@ -71,7 +71,10 @@ public class RoleOptions
     public List<string> AdminGroups { get; set; } = new();
     public List<string> DenetciGroups { get; set; } = new();
 
-    /// <summary>Grup açılana kadar veya yerel test için tek tek kullanıcılar.</summary>
+    /// <summary>
+    /// Grup açılana kadar veya yerel test için tek tek kullanıcılar: "DOMAIN\sicil" veya yalnızca "sicil".
+    /// Değişiklik, kullanıcı çıkış yapıp tekrar girdiğinde geçerli olur.
+    /// </summary>
     public List<string> AdminUsers { get; set; } = new();
     public List<string> DenetciUsers { get; set; } = new();
 }

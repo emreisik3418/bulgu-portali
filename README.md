@@ -76,10 +76,13 @@ Uploads/
 
 **Gereksinimler:** Domain'e bağlı bir Windows PC ve .NET 8 SDK (Visual Studio 2022 17.8+ ile birlikte gelir).
 
-1. `appsettings.Development.json` dosyasında kendi kullanıcınızı admin yapın:
+1. `appsettings.json` dosyasında kendi kullanıcınızı admin yapın (domain'li veya domain'siz yazılabilir):
    ```json
-   "Roles": { "AdminUsers": [ "SIRKET\\ad.soyad" ] }
+   "Roles": { "AdminUsers": [ "SIRKET\\12345" ] }
    ```
+   Değişiklikten sonra portaldan **çıkış yapıp tekrar girin**; roller girişte belirlenir.
+   Hangi kullanıcıyla ve hangi rolle girdiğinizi görmek için sağ üstteki adınızın üzerine gelin.
+   > Not: Aynı listeyi `appsettings.Development.json` içine de yazarsanız, oradaki değerler buradakilerin üzerine yazılır.
    `SIRKET` yerine domain adınızı yazın (komut satırında `whoami` çıktısındaki ön ek).
    Aynı değeri `appsettings.json` içindeki `Directory:DefaultDomain` ve `Roles` gruplarında da güncelleyin.
 2. Çalıştırın:

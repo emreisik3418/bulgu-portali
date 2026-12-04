@@ -35,7 +35,8 @@
                 @if (me is not null)
                 {
                     <div class="d-flex align-items-center gap-2">
-                        <span class="navbar-text small text-white">
+                        <span class="navbar-text small text-white"
+                              title="@User.GetUserName() · Roller: @(User.IsAdmin() ? "Admin" : User.IsDenetci() ? "Denetçi" : "Standart kullanıcı")">
                             @me.DisplayName
                             @if (User.IsAdmin())
                             {

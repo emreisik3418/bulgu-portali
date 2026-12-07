@@ -111,6 +111,72 @@
     </div>
 </form>
 
+<div class="card mt-5" id="smtp">
+    <div class="card-header fw-semibold">Mail (SMTP) testi</div>
+    <div class="card-body">
+        <div class="row g-4">
+            <div class="col-lg-5">
+                <dl class="info-list mb-0 small">
+                    <dt>Sunucu</dt>
+                    <dd>@(string.IsNullOrWhiteSpace(Model.Smtp.Host) ? "(tanımlı değil)" : $"{Model.Smtp.Host}:{Model.Smtp.Port}")</dd>
+                    <dt>Güvenlik</dt>
+                    <dd>@Model.Smtp.Security → @BulguPortal.Services.Mail.SmtpMailSender.ParseSecurity(Model.Smtp.Security)</dd>
+                    <dt>Kimlik doğrulama</dt>
+                    <dd>@(string.IsNullOrWhiteSpace(Model.Smtp.UserName) ? "Yok (anonim relay)" : $"Var ({Model.Smtp.UserName})")</dd>
+                    <dt>Gönderen</dt>
+                    <dd>@Model.Smtp.FromName &lt;@Model.Smtp.FromAddress&gt;</dd>
+                    <dt>Mail gönderimi</dt>
+                    <dd>
+                        @if (!Model.Smtp.Enabled)
+                        {
+                            <span class="text-danger">Kapalı (Smtp:Enabled = false)</span>
+                        }
+                        else if (!string.IsNullOrWhiteSpace(Model.Smtp.PickupDirectory))
+                        {
+                            <span class="text-warning-emphasis">Test modu: mailler '@Model.Smtp.PickupDirectory' klasörüne yazılıyor, gönderilmiyor</span>
+                        }
+                        else
+                        {
+                            <span class="text-success">Açık</span>
+                        }
+                    </dd>
+                </dl>
+                <div class="form-text">Bu değerler appsettings.json → Smtp bölümünden gelir; değiştirdikten sonra uygulamayı yeniden başlatmanız gerekmez.</div>
+            </div>
+            <div class="col-lg-7">
+                <form method="post" asp-page-handler="TestMail" asp-fragment="smtp">
+                    <label class="form-label" for="TestMailTo">Test maili gönderilecek adres</label>
+                    <div class="input-group mb-2">
+                        <input class="form-control" asp-for="TestMailTo" type="email" placeholder="ad.soyad@sirket.com.tr" />
+                        <button class="btn btn-outline-primary" type="submit">Test maili gönder</button>
+                    </div>
+                    <div class="form-text mb-3">Mail kuyruğa alınmadan doğrudan gönderilir; sonuç veya sunucunun hata mesajı burada görünür.</div>
+                </form>
+                @if (Model.TestOk == true)
+                {
+                    <div class="alert alert-success small mb-0">
+                        <div>@Model.TestResult</div>
+                        @if (Model.TestHint is not null)
+                        {
+                            <div class="mt-2 text-muted">@Model.TestHint</div>
+                        }
+                    </div>
+                }
+                else if (Model.TestOk == false)
+                {
+                    <div class="alert alert-danger small mb-0">
+                        <div class="font-monospace">@Model.TestResult</div>
+                        @if (Model.TestHint is not null)
+                        {
+                            <div class="mt-2"><b>Olası neden:</b> @Model.TestHint</div>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
 <template id="productTemplate">
     <div class="col-xl-3 col-lg-4 col-md-6 product-row">
         <div class="border rounded p-2 h-100 bg-white">

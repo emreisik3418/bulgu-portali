@@ -1,12 +1,14 @@
 using BulguPortal.Models;
 using BulguPortal.Options;
 using BulguPortal.Security;
+using BulguPortal.Services.Mail;
 using BulguPortal.Services.Settings;
 using BulguPortal.Services.Storage;
 using BulguPortal.Services.Users;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
+using Microsoft.Extensions.Options;
 
 namespace BulguPortal.Pages.Admin;
 
@@ -20,7 +22,14 @@ public class ProductForm
 
 /// <summary>Bulgu formundaki listelerin yönetimi. Yalnızca adminler erişebilir.</summary>
 [Authorize(Policy = Policies.Admin)]
-public class SettingsModel(LookupStore store, IFindingRepository repository, IUserDirectory directory) : PageModel
+public class SettingsModel(
+    LookupStore store,
+    IFindingRepository repository,
+    IUserDirectory directory,
+    IMailSender mailSender,
+    MailLog mailLog,
+    IOptionsMonitor<SmtpOptions> smtp,
+    ILogger<SettingsModel> logger) : PageModel
 {
     private const int MaxLength = 100;
 
@@ -32,10 +41,93 @@ public class SettingsModel(LookupStore store, IFindingRepository repository, IUs
 
     public LookupSettings Current => store.Current;
 
+    // ---------- SMTP testi ----------
+    public SmtpOptions Smtp => smtp.CurrentValue;
+    [BindProperty] public string? TestMailTo { get; set; }
+    public bool? TestOk { get; private set; }
+    public string? TestResult { get; private set; }
+    public string? TestHint { get; private set; }
+
     /// <summary>Alan → (değer → bu değeri kullanan bulgu sayısı). Silmeden önce bilgi vermek için.</summary>
     public Dictionary<string, Dictionary<string, int>> Usage { get; private set; } = new();
 
     public async Task OnGetAsync()
+    {
+        TestMailTo ??= directory.FromPrincipal(User).Email;
+        FillForm();
+        await LoadUsageAsync();
+    }
+
+    /// <summary>Kuyruğu beklemeden, doğrudan SMTP'ye test maili gönderir ve sonucu ekranda gösterir.</summary>
+    public async Task<IActionResult> OnPostTestMailAsync(CancellationToken ct)
+    {
+        FillForm();
+        await LoadUsageAsync();
+        ModelState.Clear();
+
+        var to = TestMailTo?.Trim();
+        if (string.IsNullOrEmpty(to) || !to.Contains('@') || to.Contains(' '))
+        {
+            TestOk = false;
+            TestResult = "Geçerli bir e-posta adresi girin.";
+            return Page();
+        }
+
+        var o = smtp.CurrentValue;
+        var me = directory.FromPrincipal(User);
+        var body = $"""
+            <div style="font-family:Segoe UI,Arial,sans-serif;font-size:14px">
+            <p>Bu, Bulgu Portalı'ndan gönderilen bir <b>test mailidir</b>.</p>
+            <p>Gönderen: {System.Net.WebUtility.HtmlEncode(me.ToString())}<br>
+            Sunucu: {System.Net.WebUtility.HtmlEncode(o.Host)}:{o.Port} · Güvenlik: {System.Net.WebUtility.HtmlEncode(o.Security)}<br>
+            Zaman: {DateTime.Now:dd.MM.yyyy HH:mm:ss}</p></div>
+            """;
+
+        try
+        {
+            var item = new MailItem([to], [], "Bulgu Portalı – SMTP test maili", body, null);
+            var result = await mailSender.SendAsync(item, ct);
+            mailLog.Write(item, true, null, result);
+            TestOk = true;
+            if (result.Mode == "pickup")
+            {
+                TestResult = $"Smtp:PickupDirectory dolu olduğu için mail GÖNDERİLMEDİ, klasöre yazıldı: {result.Details}";
+                TestHint = "Gerçek gönderim için PickupDirectory değerini boşaltın. Yerelde appsettings.Development.json dosyasındaki değer appsettings.json'dakini geçersiz kılar.";
+            }
+            else
+            {
+                TestResult = $"Sunucu maili kabul etti ({to}). Sunucu yanıtı: {result.Details}";
+                TestHint = "Mail gelmezse Gereksiz klasörünü kontrol edin; BT ekibi yukarıdaki sunucu yanıtı ve saatle ileti izlemesi (message trace) yapabilir.";
+            }
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "SMTP testi başarısız");
+            TestOk = false;
+            var inner = ex.InnerException is null ? "" : $" → {ex.InnerException.Message}";
+            TestResult = $"{ex.GetType().Name}: {ex.Message}{inner}";
+            TestHint = Hint(ex);
+        }
+        return Page();
+    }
+
+    private static string? Hint(Exception ex)
+    {
+        var all = (ex.GetType().Name + " " + ex.Message + " " + ex.InnerException?.GetType().Name + " " + ex.InnerException?.Message).ToLowerInvariant();
+        if (all.Contains("socket") || all.Contains("timed out") || all.Contains("timeout") || all.Contains("refused") || all.Contains("no such host"))
+            return "Sunucuya bağlanılamadı. Host ve Port değerlerini, ayrıca bu makineden SMTP sunucusuna ağ erişimi (firewall) olup olmadığını kontrol edin.";
+        if (all.Contains("ssl") || all.Contains("tls") || all.Contains("certificate") || all.Contains("handshake"))
+            return "Şifreli bağlantı kurulamadı. Port 25 için Security'yi 'None', 587 için 'StartTls', 465 için 'SslOnConnect' deneyin.";
+        if (all.Contains("relay") || all.Contains("5.7.1") || all.Contains("not permitted") || all.Contains("unable to relay"))
+            return "Sunucu bu makineden kimlik doğrulamasız gönderime (relay) izin vermiyor. BT ekibinden bu makinenin/sunucunun IP adresini SMTP relay izin listesine eklemelerini isteyin.";
+        if (all.Contains("authentication") || all.Contains("5.7.57") || all.Contains("5.7.0"))
+            return "Sunucu kimlik doğrulama istiyor. Smtp:UserName ve Password değerleri gerekebilir.";
+        if (all.Contains("sender") || all.Contains("5.1.") || all.Contains("from"))
+            return "Gönderen (FromAddress) veya alıcı adresi sunucu tarafından reddedildi. FromAddress'in relay'de izinli bir adres olduğunu kontrol edin.";
+        return null;
+    }
+
+    private void FillForm()
     {
         var s = store.Current;
         IssueTypesText = Join(s.IssueTypes);
@@ -43,7 +135,6 @@ public class SettingsModel(LookupStore store, IFindingRepository repository, IUs
         PrioritiesText = Join(s.Priorities);
         UnitsText = Join(s.Units);
         Products = s.Products.Select(p => new ProductForm { Name = p.Name, ComponentsText = Join(p.Components) }).ToList();
-        await LoadUsageAsync();
     }
 
     public async Task<IActionResult> OnPostAsync(CancellationToken ct)

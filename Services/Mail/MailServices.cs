@@ -29,14 +29,18 @@ public sealed class MailQueue
     public IAsyncEnumerable<MailItem> ReadAllAsync(CancellationToken ct) => _channel.Reader.ReadAllAsync(ct);
 }
 
+/// <param name="Mode">"smtp": sunucuya gönderildi, "pickup": gönderilmedi, klasöre .eml olarak yazıldı.</param>
+/// <param name="Details">SMTP sunucusunun yanıtı (genellikle kuyruk numarası içerir) veya .eml dosyasının yolu.</param>
+public sealed record MailSendResult(string Mode, string? Details);
+
 public interface IMailSender
 {
-    Task SendAsync(MailItem item, CancellationToken ct);
+    Task<MailSendResult> SendAsync(MailItem item, CancellationToken ct);
 }
 
 public sealed class SmtpMailSender(IOptionsMonitor<SmtpOptions> options, IWebHostEnvironment env) : IMailSender
 {
-    public async Task SendAsync(MailItem item, CancellationToken ct)
+    public async Task<MailSendResult> SendAsync(MailItem item, CancellationToken ct)
     {
         var o = options.CurrentValue;
 
@@ -54,17 +58,29 @@ public sealed class SmtpMailSender(IOptionsMonitor<SmtpOptions> options, IWebHos
             Directory.CreateDirectory(dir);
             var file = Path.Combine(dir, $"{DateTime.Now:yyyyMMdd-HHmmss}-{Guid.NewGuid():N}.eml");
             await message.WriteToAsync(file, ct);
-            return;
+            return new MailSendResult("pickup", file);
         }
 
-        using var client = new SmtpClient();
-        var security = Enum.TryParse<SecureSocketOptions>(o.Security, ignoreCase: true, out var s) ? s : SecureSocketOptions.None;
-        await client.ConnectAsync(o.Host, o.Port, security, ct);
+        using var client = new SmtpClient { Timeout = 30_000 };
+        await client.ConnectAsync(o.Host, o.Port, ParseSecurity(o.Security), ct);
         if (!string.IsNullOrWhiteSpace(o.UserName))
             await client.AuthenticateAsync(o.UserName, o.Password ?? "", ct);
-        await client.SendAsync(message, ct);
+        // Sunucu yanıtı, ör. "2.6.0 <...> Queued mail for delivery" — BT bununla iletiyi izleyebilir.
+        var response = await client.SendAsync(message, ct);
         await client.DisconnectAsync(true, ct);
+        return new MailSendResult("smtp", $"{o.Host}:{o.Port} → {response}");
     }
+
+    /// <summary>
+    /// Smtp:Security değeri. "None"/"false"/boş → şifrelemesiz, "true" → Auto (sunucu destekliyorsa TLS),
+    /// ayrıca StartTls, StartTlsWhenAvailable, SslOnConnect.
+    /// </summary>
+    public static SecureSocketOptions ParseSecurity(string? value) => value?.Trim().ToLowerInvariant() switch
+    {
+        null or "" or "false" or "none" => SecureSocketOptions.None,
+        "true" => SecureSocketOptions.Auto,
+        _ => Enum.TryParse<SecureSocketOptions>(value, ignoreCase: true, out var s) ? s : SecureSocketOptions.None
+    };
 }
 
 /// <summary>Gönderilen/başarısız mailleri Data/Logs/mail-yyyy-MM.log dosyasına satır satır yazar.</summary>
@@ -79,7 +95,7 @@ public sealed class MailLog
         Directory.CreateDirectory(_dir);
     }
 
-    public void Write(MailItem item, bool success, string? error)
+    public void Write(MailItem item, bool success, string? error, MailSendResult? result = null)
     {
         var line = JsonSerializer.Serialize(new
         {
@@ -89,6 +105,8 @@ public sealed class MailLog
             to = item.To,
             cc = item.Cc,
             subject = item.Subject,
+            mode = result?.Mode,       // smtp: sunucuya gönderildi · pickup: klasöre yazıldı, gönderilmedi
+            details = result?.Details, // sunucu yanıtı / .eml yolu
             error
         }, JsonDefaults.Compact);
 
@@ -117,11 +135,12 @@ public sealed class MailQueueWorker(
             }
 
             string? lastError = null;
+            MailSendResult? result = null;
             for (var attempt = 1; attempt <= 3; attempt++)
             {
                 try
                 {
-                    await sender.SendAsync(item, stoppingToken);
+                    result = await sender.SendAsync(item, stoppingToken);
                     lastError = null;
                     break;
                 }
@@ -137,7 +156,7 @@ public sealed class MailQueueWorker(
                 }
             }
 
-            mailLog.Write(item, lastError is null, lastError);
+            mailLog.Write(item, lastError is null, lastError, result);
         }
     }
 }

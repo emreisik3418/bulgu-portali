@@ -59,7 +59,9 @@ Pages/                  Ana sayfa, bulgu listesi, yeni bulgu, düzenleme, detay
 Data/
   Findings/BLG-2026-0001.json   ← bulgu + aşama geçmişi + yorumlar + görsel bilgileri
   Settings/lookups.json         ← Ayarlar sayfasındaki listeler
-  Logs/mail-2026-12.log         ← gönderilen ve başarısız mailler (satır başına bir JSON)
+  Logs/mail-2026-12.log         ← gönderilen ve başarısız mailler (satır başına bir JSON).
+                                  mode: "smtp" = sunucuya gönderildi, "pickup" = gönderilmedi, klasöre yazıldı;
+                                  details: sunucu yanıtı (BT'nin ileti izlemesi için kuyruk numarası)
 Uploads/
   BLG-2026-0001/3f2a…c1.jpg     ← görseller (diskte GUID adıyla saklanır)
 ```
@@ -94,7 +96,8 @@ Uploads/
 
 Yerelde:
 - Veri `App_Data/Data` ve `App_Data/Uploads` klasörlerine yazılır.
-- **Mailler gönderilmez.** Hepsi `App_Data/Mails` klasörüne `.eml` dosyası olarak düşer ve Outlook ile açılarak kontrol edilebilir. Gerçek SMTP'yi denemek için `Smtp:PickupDirectory` değerini boşaltın.
+- **Mailler gönderilmez.** Hepsi `App_Data/Mails` klasörüne `.eml` dosyası olarak düşer ve Outlook ile açılarak kontrol edilebilir. Gerçek SMTP'yi denemek için **`appsettings.Development.json`** içindeki `Smtp:PickupDirectory` değerini `""` yapın.
+- SMTP ayarlarını **Ayarlar → Mail (SMTP) testi** bölümünden deneyebilirsiniz; sonuç ve sunucu yanıtı ekranda görünür.
 - Hatırlatma servisi saat beklemeden çalışır (`ReminderHour: 0`).
 
 ## 2. Ayarlar (appsettings.json)

@@ -29,7 +29,7 @@ public class Finding
 
     public FindingStatus Status { get; set; } = FindingStatus.Taslak;
 
-    /// <summary>Termin uzatma talebi açıldığında önceki durum burada tutulur.</summary>
+    /// <summary>Yalnızca eski kayıtların taşınması için (termin uzatma talebi kaldırıldı).</summary>
     public FindingStatus? StatusBeforeExtension { get; set; }
 
     public UserRef CreatedBy { get; set; } = new();
@@ -39,17 +39,11 @@ public class Finding
 
     public UserRef? Assignee { get; set; }
 
-    public DateOnly DueDate { get; set; }
-    public DateOnly? RequestedDueDate { get; set; }
-
     public string? ActionPlan { get; set; }
 
     public List<Attachment> Attachments { get; set; } = new();
     public List<Comment> Comments { get; set; } = new();
     public List<StatusChange> History { get; set; } = new();
-
-    /// <summary>Gönderilmiş hatırlatma anahtarları (aynı hatırlatma iki kez gitmesin diye).</summary>
-    public List<string> SentReminders { get; set; } = new();
 
     [JsonIgnore]
     public bool IsActive => Status is not (FindingStatus.Taslak or FindingStatus.Kapandi or FindingStatus.Iptal);
@@ -57,9 +51,8 @@ public class Finding
     [JsonIgnore]
     public bool IsFinished => Status is FindingStatus.Kapandi or FindingStatus.Iptal;
 
-    public bool IsOverdue(DateOnly today) => IsActive && DueDate < today;
-
-    public int DaysLeft(DateOnly today) => DueDate.DayNumber - today.DayNumber;
+    /// <summary>Açılıştan bu yana (kapandıysa kapanışa kadar) geçen gün.</summary>
+    public int AgeDays(DateTime now) => (int)((ClosedAt ?? now).Date - CreatedAt.Date).TotalDays;
 }
 
 public class UserRef

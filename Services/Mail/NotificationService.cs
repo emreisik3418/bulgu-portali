@@ -11,8 +11,6 @@ namespace BulguPortal.Services.Mail;
 ///   - Yayınlama / aşama değişikliği → sorumlu + bulguyu açan (işlemi yapan hariç)
 ///   - Yorum → sorumlu + bulguyu açan (yorumu yazan hariç)
 ///   - Sorumlu değişikliği → yeni sorumlu
-///   - Termine N gün kala → sorumlu
-///   - Termin geçti → sorumlu, bilgi: bulguyu açan + Portal:OverdueCcEmails
 /// </summary>
 public sealed class NotificationService(MailQueue queue, IOptionsMonitor<PortalOptions> portal)
 {
@@ -49,24 +47,6 @@ public sealed class NotificationService(MailQueue queue, IOptionsMonitor<PortalO
             intro: $"<b>{Enc(actor.ToString())}</b> bu bulgunun sorumlusu olarak sizi atadı.",
             note: null);
 
-    public void DueSoon(Finding f, int daysLeft) =>
-        Send(f,
-            to: [f.Assignee],
-            cc: [],
-            exclude: null,
-            subject: daysLeft == 0 ? "Termin bugün" : $"Termine {daysLeft} gün kaldı",
-            intro: $"Bu bulgunun termini <b>{f.DueDate:dd.MM.yyyy}</b>. Lütfen aşamasını güncelleyin.",
-            note: null);
-
-    public void Overdue(Finding f, int daysLate) =>
-        Send(f,
-            to: [f.Assignee],
-            cc: [f.CreatedBy],
-            exclude: null,
-            subject: $"Termin {daysLate} gün gecikti",
-            intro: $"Bu bulgunun termini <b>{f.DueDate:dd.MM.yyyy}</b> tarihinde doldu. Lütfen aksiyon alın veya termin uzatma talep edin.",
-            note: null,
-            extraCc: portal.CurrentValue.OverdueCcEmails);
 
     private void Send(Finding f, UserRef?[] to, UserRef?[] cc, UserRef? exclude,
         string subject, string intro, string? note, IEnumerable<string>? extraCc = null)
@@ -113,7 +93,6 @@ public sealed class NotificationService(MailQueue queue, IOptionsMonitor<PortalO
         Row(sb, "Risk", f.Risk.ToDisplay());
         Row(sb, "Aşama", f.Status.ToDisplay());
         Row(sb, "Sorumlu", f.Assignee?.ToString() ?? "-");
-        Row(sb, "Termin", f.DueDate.ToString("dd.MM.yyyy"));
         sb.Append("</table>");
 
         sb.Append($"<p style=\"margin-top:16px\"><a href=\"{Enc(url)}\" style=\"background:#1f4e79;color:#fff;padding:8px 14px;text-decoration:none;border-radius:4px\">Bulguyu aç</a></p>");

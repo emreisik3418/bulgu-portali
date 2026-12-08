@@ -9,6 +9,9 @@ namespace BulguPortal.Services.Settings;
 /// <summary>Bulgu formundaki açılır listelerin güncel değerleri (Ayarlar sayfasından yönetilir).</summary>
 public class LookupSettings
 {
+    /// <summary>Sorumlu olarak seçilebilecek kişilerin AD grubu. Boşsa herkes isimle aranabilir.</summary>
+    public string? AssigneeGroup { get; set; }
+
     public List<string> IssueTypes { get; set; } = new();
     public List<string> Platforms { get; set; } = new();
     public List<string> Priorities { get; set; } = new();
@@ -78,6 +81,7 @@ public sealed class LookupStore
 
     private static LookupSettings FromSeed(LookupOptions o) => new()
     {
+        AssigneeGroup = string.IsNullOrWhiteSpace(o.AssigneeGroup) ? null : o.AssigneeGroup.Trim(),
         IssueTypes = o.IssueTypes.ToList(),
         Platforms = o.Platforms.ToList(),
         Priorities = o.Priorities.ToList(),

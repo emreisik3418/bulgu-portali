@@ -28,7 +28,6 @@ public class IndexModel(IFindingRepository repository, LookupStore lookups) : Pa
     [BindProperty(SupportsGet = true)] public string? Priority { get; set; }
     [BindProperty(SupportsGet = true)] public RiskLevel? Risk { get; set; }
     [BindProperty(SupportsGet = true)] public bool Mine { get; set; }
-    [BindProperty(SupportsGet = true)] public bool Overdue { get; set; }
 
     public List<Finding> Items { get; private set; } = new();
     public IReadOnlyList<string> Units => lookups.Current.Units;
@@ -44,8 +43,7 @@ public class IndexModel(IFindingRepository repository, LookupStore lookups) : Pa
         ["platform"] = Platform ?? "",
         ["priority"] = Priority ?? "",
         ["risk"] = Risk?.ToString() ?? "",
-        ["mine"] = Mine ? "true" : "",
-        ["overdue"] = Overdue ? "true" : ""
+        ["mine"] = Mine ? "true" : ""
     };
 
     public async Task OnGetAsync() => Items = await QueryAsync();
@@ -55,18 +53,17 @@ public class IndexModel(IFindingRepository repository, LookupStore lookups) : Pa
     {
         var items = await QueryAsync();
         var sb = new StringBuilder();
-        sb.AppendLine(string.Join(';', new[] { "Bulgu No", "Başlık", "Açıklama", "Tip", "Ürün", "Bileşen", "Platform", "Öncelik", "Birim", "Risk", "Aşama", "Sorumlu", "Sorumlu E-posta", "Açan", "Açılış", "Termin", "Gecikme (gün)", "Aksiyon Planı", "Kapanış" }.Select(Csv)));
+        sb.AppendLine(string.Join(';', new[] { "Bulgu No", "Başlık", "Açıklama", "Tip", "Ürün", "Bileşen", "Platform", "Öncelik", "Birim", "Risk", "Aşama", "Sorumlu", "Sorumlu E-posta", "Açan", "Açılış", "Açık kalma (gün)", "Aksiyon Planı", "Kapanış" }.Select(Csv)));
 
-        var today = DateOnly.FromDateTime(DateTime.Today);
+        var now = DateTime.Now;
         foreach (var f in items)
         {
-            var late = f.IsOverdue(today) ? (-f.DaysLeft(today)).ToString() : "";
             sb.AppendLine(string.Join(';', new[]
             {
                 f.Id, f.Title, RichTextService.ToPlainText(f.Description),
                 f.IssueType ?? "", f.Product ?? "", f.Component ?? "", f.Platform ?? "", f.Priority ?? "", f.Unit, f.Risk.ToDisplay(), f.Status.ToDisplay(),
                 f.Assignee?.ToString() ?? "", f.Assignee?.Email ?? "", f.CreatedBy.ToString(),
-                f.CreatedAt.ToString("dd.MM.yyyy"), f.DueDate.ToString("dd.MM.yyyy"), late,
+                f.CreatedAt.ToString("dd.MM.yyyy"), f.Status == FindingStatus.Taslak ? "" : f.AgeDays(now).ToString(),
                 f.ActionPlan ?? "", f.ClosedAt?.ToString("dd.MM.yyyy") ?? ""
             }.Select(Csv)));
         }
@@ -77,7 +74,6 @@ public class IndexModel(IFindingRepository repository, LookupStore lookups) : Pa
 
     private async Task<List<Finding>> QueryAsync()
     {
-        var today = DateOnly.FromDateTime(DateTime.Today);
         var me = User.GetUserName();
         IEnumerable<Finding> q = await repository.GetAllAsync();
 
@@ -94,7 +90,6 @@ public class IndexModel(IFindingRepository repository, LookupStore lookups) : Pa
         if (!string.IsNullOrWhiteSpace(Priority)) q = q.Where(f => f.Priority == Priority);
         if (Risk is { } r) q = q.Where(f => f.Risk == r);
         if (Mine) q = q.Where(f => f.Assignee?.Is(me) == true || f.CreatedBy.Is(me));
-        if (Overdue) q = q.Where(f => f.IsOverdue(today));
 
         if (!string.IsNullOrWhiteSpace(Q))
         {
@@ -105,7 +100,7 @@ public class IndexModel(IFindingRepository repository, LookupStore lookups) : Pa
         }
 
         return q.OrderBy(f => f.IsFinished)
-                .ThenBy(f => f.DueDate)
+                .ThenByDescending(f => f.CreatedAt)
                 .ThenBy(f => f.Id)
                 .ToList();
     }

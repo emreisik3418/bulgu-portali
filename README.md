@@ -11,9 +11,9 @@ ASP.NET Core 8 (Razor Pages), Windows/AD girişi, JSON dosya deposu, klasörde g
 - **Sınıflandırma:** Tip, Platform, Ürün, Bileşen (ürüne göre süzülür), Öncelik, Risk ve Birim. Değer listeleri Ayarlar sayfasından yönetilir.
 - **Açıklama editörü:** Kalın/italik, başlık, liste, renk ve bağlantı desteği vardır. Ekran görüntüsü **Ctrl+V** ile yapıştırılabilir veya sürükleyip bırakılabilir. Görseller kaydederken dosyaya çevrilir ve HTML güvenlik için temizlenir.
 - **Ek görseller:** Bulgu detayında kanıt görselleri ayrıca yüklenebilir (JPG/PNG/GIF/WEBP). Dosya içeriği kontrol edilir ve görseller oturum kontrolüyle sunulur.
-- **Termin:** Her bulgunun termini olur. Uzatma talep, onay ve red akışı vardır. Geciken bulgular işaretlenir.
+- **Sorumlu seçimi:** Ayarlar'da bir AD grubu tanımlanırsa sorumlu yalnızca o grubun üyeleri arasından seçilir (açılır liste); tanımlı değilse AD'de isimle aranır. Bulgular açılış tarihine ve açık kaldıkları gün sayısına göre izlenir.
 - **Aşama takibi:** Her işlem kimin, ne zaman ve hangi açıklamayla yaptığıyla birlikte geçmişe yazılır.
-- **Mail:** Atama, aşama değişikliği ve yorumda mail gider. Termine 7, 3 ve 1 gün kala hatırlatma yapılır. Termin geçince gecikme maili gider ve gecikme sürdükçe haftada bir tekrarlanır.
+- **Mail:** Atama, aşama değişikliği ve yorumda mail gider.
 - **Eşzamanlılık:** İki kişi aynı bulguyu aynı anda değiştirirse ikincisi uyarı alır; veri ezilmez.
 
 ## Roller
@@ -21,8 +21,8 @@ ASP.NET Core 8 (Razor Pages), Windows/AD girişi, JSON dosya deposu, klasörde g
 | Rol | Kim | Yetkiler |
 |---|---|---|
 | Admin | `Roles:AdminGroups` / `AdminUsers` | Denetçinin tüm yetkileri + Ayarlar sayfası |
-| Denetçi | `Roles:DenetciGroups` / `DenetciUsers` | Bulgu açma, düzenleme, sorumlu/termin değiştirme, doğrulama, kapatma, uzatma onayı, iptal |
-| Sorumlu | Bulguya atanan kişi | Aksiyon planı girme, çözüm, doğrulamaya gönderme, uzatma talebi, görsel yükleme |
+| Denetçi | `Roles:DenetciGroups` / `DenetciUsers` | Bulgu açma, düzenleme, sorumlu değiştirme, doğrulama, kapatma, iptal |
+| Sorumlu | Bulguya atanan kişi | Aksiyon planı girme, çözüm, doğrulamaya gönderme, görsel yükleme |
 | Diğer domain kullanıcıları | Herkes | Tüm bulguları görme, yorum yazma |
 
 ## Aşamalar
@@ -31,7 +31,6 @@ ASP.NET Core 8 (Razor Pages), Windows/AD girişi, JSON dosya deposu, klasörde g
 Taslak ─Yayınla─▶ Açık/Atandı ─Aksiyon planı─▶ Aksiyon Planı ─▶ Çözümde ─▶ Doğrulamada ─Kapat─▶ Kapandı
                                                                   ▲              │
                                                                   └─Geri gönder──┘
-Açık / Aksiyon Planı / Çözümde ─Uzatma talebi─▶ Termin Uzatma Talebi ─Onay/Red─▶ önceki aşama
 Kapanmamış her aşama ─İptal─▶ İptal
 ```
 
@@ -49,7 +48,6 @@ Services/Users/         Active Directory'den ad/e-posta okuma ve kullanıcı ara
 Services/Workflow/      Aşama geçişleri ve kurallar
 Services/RichText/      Açıklama editörü HTML'inin temizlenmesi, yapıştırılan görsellerin dosyaya çevrilmesi
 Services/Mail/          SMTP gönderimi (MailKit), mail kuyruğu, bildirim şablonları, mail logu
-Services/Background/    Termin hatırlatma servisi
 Pages/                  Ana sayfa, bulgu listesi, yeni bulgu, düzenleme, detay
 ```
 
@@ -98,17 +96,14 @@ Yerelde:
 - Veri `App_Data/Data` ve `App_Data/Uploads` klasörlerine yazılır.
 - **Mailler gönderilmez.** Hepsi `App_Data/Mails` klasörüne `.eml` dosyası olarak düşer ve Outlook ile açılarak kontrol edilebilir. Gerçek SMTP'yi denemek için **`appsettings.Development.json`** içindeki `Smtp:PickupDirectory` değerini `""` yapın.
 - SMTP ayarlarını **Ayarlar → Mail (SMTP) testi** bölümünden deneyebilirsiniz; sonuç ve sunucu yanıtı ekranda görünür.
-- Hatırlatma servisi saat beklemeden çalışır (`ReminderHour: 0`).
 
 ## 2. Ayarlar (appsettings.json)
 
 | Bölüm | Ayar | Açıklama |
 |---|---|---|
 | Portal | `BaseUrl` | Maillerdeki "Bulguyu aç" bağlantısının adresi |
-| | `ReminderDays` | Termine kaç gün kala hatırlatma gideceği |
-| | `ReminderHour` | Hatırlatmaların gönderilmeye başlayacağı saat |
-| | `OverdueCcEmails` | Gecikme maillerine bilgi olarak eklenecek adresler |
-| Lookups | `Units`, `IssueTypes`, `Platforms`, `Priorities`, `Products` | Listelerin **yalnızca ilk** değerleri. İlk çalıştırmada `Data/Settings/lookups.json` dosyasına kopyalanır; sonrasında listeler Ayarlar sayfasından yönetilir |
+| Lookups | `AssigneeGroup` | Sorumlu grubunun ilk değeri (sonra Ayarlar'dan değiştirilir) |
+| | `Units`, `IssueTypes`, `Platforms`, `Priorities`, `Products` | Listelerin **yalnızca ilk** değerleri. İlk çalıştırmada `Data/Settings/lookups.json` dosyasına kopyalanır; sonrasında listeler Ayarlar sayfasından yönetilir |
 | Storage | `DataPath`, `UploadPath` | JSON ve görsel klasörleri. **Sunucuda site klasörünün dışında olmalı** (yeni sürüm yüklerken silinmesin) |
 | | `MaxFileSizeMb`, `MaxFilesPerUpload` | Görsel sınırları |
 | Smtp | `Host`, `Port`, `Security` | Şirket SMTP relay bilgisi. `Security`: `None`, `StartTls`, `SslOnConnect`, `Auto` |
@@ -137,7 +132,7 @@ Yerelde:
 6. **Klasör yetkisi:** `D:\BulguPortalData` klasörüne `IIS AppPool\BulguPortal` hesabı için **Değiştir** yetkisi verin.
 7. **AD erişimi:** Havuz kimliği (ApplicationPoolIdentity), domain'e bağlı sunucuda bilgisayar hesabıyla AD'yi okuyabilir. Kısıtlı bir ortamdaysanız havuzu bir servis hesabıyla çalıştırın.
 8. **SMTP:** Sunucu IP'sinin şirket SMTP relay'inde izinli olduğunu BT ile teyit edin.
-9. **AD grupları:** `BulguPortal_Admin` ve `BulguPortal_Denetci` gruplarını oluşturun ve kullanıcıları ekleyin. Grup değişikliği kullanıcının oturumu yenilendiğinde geçerli olur.
+9. **AD grupları:** `BulguPortal_Admin`, `BulguPortal_Denetci` ve (sorumlu listesi için) `BulguPortal_Sorumlu` gruplarını oluşturun ve kullanıcıları ekleyin. Grup değişikliği kullanıcının oturumu yenilendiğinde geçerli olur.
 10. **DNS:** Gerekirse `bulguportal.sirket.local` kaydı açtırın. Tarayıcılarda otomatik giriş için adres *Yerel intranet* bölgesinde olmalıdır (genelde GPO ile tanımlıdır).
 11. **HTTPS (zorunlu sayın):** Giriş sayfasında AD şifresi gönderildiği için site mutlaka HTTPS ile yayınlanmalıdır. Şirket sertifikasıyla 443 bağlaması ekleyin, HTTP'yi HTTPS'e yönlendirin ve `Portal:BaseUrl` değerini `https://` ile güncelleyin.
 
@@ -169,4 +164,4 @@ Kodda değişiklik gerekmez.
 - Admin sayfası (birim listesi ve mail şablonlarını arayüzden yönetme)
 - Haftalık açık bulgu özeti maili
 - Release / sürüm alanı
-- Raporlama sayfası (birim bazında açık/geciken grafikleri)
+- Raporlama sayfası (birim bazında açık bulgu ve ortalama kapanma süresi grafikleri)

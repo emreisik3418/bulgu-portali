@@ -20,6 +20,11 @@ public interface IUserDirectory
 
     /// <summary>Sorumlu seçimi için ad ile arama.</summary>
     IReadOnlyList<UserRef> Search(string term, string? domain, int max = 15);
+
+    /// <summary>AD grubunun aktif kullanıcı üyeleri (iç içe gruplar dahil), görünen ada göre sıralı. 15 dk önbellekli.</summary>
+    IReadOnlyList<UserRef> GetGroupMembers(string? group);
+
+    void InvalidateGroup(string? group);
 }
 
 /// <summary>
@@ -88,6 +93,72 @@ public sealed partial class UserDirectory(
         return results
             .DistinctBy(u => u.UserName, StringComparer.OrdinalIgnoreCase)
             .Take(max)
+            .ToList();
+    }
+
+    public IReadOnlyList<UserRef> GetGroupMembers(string? group)
+    {
+        if (string.IsNullOrWhiteSpace(group)) return [];
+        var o = options.CurrentValue;
+
+        // AD'nin olmadığı ortamda (yerel test) StaticUsers grup üyesi kabul edilir.
+        if (!o.UseActiveDirectory || !OperatingSystem.IsWindows())
+            return o.StaticUsers
+                .Select(u => new UserRef { UserName = u.UserName, DisplayName = u.DisplayName, Email = u.Email })
+                .OrderBy(u => u.DisplayName, StringComparer.CurrentCulture).ToList();
+
+        var key = GroupKey(group);
+        if (cache.TryGetValue(key, out List<UserRef>? cached) && cached is not null) return cached;
+
+        var members = GroupMembersInAd(group.Trim());
+        cache.Set(key, members, members.Count == 0 ? TimeSpan.FromMinutes(2) : TimeSpan.FromMinutes(15));
+        return members;
+    }
+
+    public void InvalidateGroup(string? group)
+    {
+        if (!string.IsNullOrWhiteSpace(group)) cache.Remove(GroupKey(group));
+    }
+
+    private static string GroupKey(string group) => "ad:group:" + group.Trim().ToLowerInvariant();
+
+    [SupportedOSPlatform("windows")]
+    private List<UserRef> GroupMembersInAd(string group)
+    {
+        var list = new List<UserRef>();
+        try
+        {
+            var domain = group.Contains('\\') ? group[..group.IndexOf('\\')] : options.CurrentValue.DefaultDomain;
+            using var ctx = new PrincipalContext(ContextType.Domain);
+            using var g = GroupPrincipal.FindByIdentity(ctx, group);
+            if (g is null)
+            {
+                logger.LogWarning("Sorumlu grubu AD'de bulunamadı: {Group}", group);
+                return list;
+            }
+
+            foreach (var p in g.GetMembers(recursive: true))
+            {
+                using (p)
+                {
+                    if (p is not UserPrincipal u || u.Enabled == false) continue;
+                    list.Add(new UserRef
+                    {
+                        UserName = string.IsNullOrEmpty(domain) ? u.SamAccountName : $"{domain}\\{u.SamAccountName}",
+                        DisplayName = string.IsNullOrWhiteSpace(u.DisplayName) ? u.SamAccountName : u.DisplayName,
+                        Email = u.EmailAddress
+                    });
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "Grup üyeleri okunamadı: {Group}", group);
+        }
+
+        return list
+            .DistinctBy(u => u.UserName, StringComparer.OrdinalIgnoreCase)
+            .OrderBy(u => u.DisplayName, StringComparer.CurrentCulture)
             .ToList();
     }
 

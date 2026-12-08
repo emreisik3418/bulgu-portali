@@ -18,6 +18,7 @@ namespace BulguPortal.Pages.Findings;
 public class CreateModel(
     IFindingRepository repository,
     IUserDirectory directory,
+    AssigneeHelper assignees,
     FindingWorkflow workflow,
     RichTextService richText,
     NotificationService notifications,
@@ -31,28 +32,17 @@ public class CreateModel(
 
     public void OnGet()
     {
-        Input.DueDate = DateOnly.FromDateTime(DateTime.Today.AddDays(30));
         SetViewData();
     }
 
     public async Task<IActionResult> OnPostAsync(CancellationToken ct)
     {
-        SetViewData();
-        var today = DateOnly.FromDateTime(DateTime.Today);
-
-        if (Input.DueDate is { } due && due < today)
-            ModelState.AddModelError("Input.DueDate", "Termin geçmiş bir tarih olamaz.");
+        var options = SetViewData();
 
         Input.ValidateLookups(lookups.Current, ModelState);
 
-        UserRef? assignee = null;
-        if (!string.IsNullOrWhiteSpace(Input.AssigneeUserName))
-        {
-            assignee = directory.Find(Input.AssigneeUserName);
-            if (assignee is null)
-                ModelState.AddModelError("Input.AssigneeUserName", "Kullanıcı Active Directory'de bulunamadı.");
-        }
-        else if (Publish)
+        var assignee = assignees.Resolve(Input.AssigneeUserName, options, null, ModelState);
+        if (string.IsNullOrWhiteSpace(Input.AssigneeUserName) && Publish)
         {
             ModelState.AddModelError("Input.AssigneeUserName", "Yayınlamak için sorumlu seçin veya taslak olarak kaydedin.");
         }
@@ -102,9 +92,13 @@ public class CreateModel(
         return RedirectToPage("Details", new { id = created.Id });
     }
 
-    private void SetViewData()
+    private IReadOnlyList<UserRef>? SetViewData()
     {
+        var options = assignees.Options();
         ViewData["Lookups"] = lookups.Current;
         ViewData["MaxFileSizeMb"] = storage.Value.MaxFileSizeMb;
+        ViewData["AssigneeOptions"] = options;
+        ViewData["AssigneeGroup"] = assignees.Group;
+        return options;
     }
 }

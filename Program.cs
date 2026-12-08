@@ -3,7 +3,6 @@ using System.Text.Encodings.Web;
 using System.Text.Unicode;
 using BulguPortal.Options;
 using BulguPortal.Security;
-using BulguPortal.Services.Background;
 using BulguPortal.Services.Mail;
 using BulguPortal.Services.RichText;
 using BulguPortal.Services.Settings;
@@ -75,13 +74,13 @@ builder.Services.AddSingleton<IUserDirectory, UserDirectory>();
 builder.Services.AddSingleton<FindingWorkflow>();
 builder.Services.AddSingleton<RichTextService>();
 builder.Services.AddSingleton<LookupStore>();
+builder.Services.AddSingleton<BulguPortal.Pages.Findings.AssigneeHelper>();
 
 builder.Services.AddSingleton<MailQueue>();
 builder.Services.AddSingleton<MailLog>();
 builder.Services.AddSingleton<IMailSender, SmtpMailSender>();
 builder.Services.AddSingleton<NotificationService>();
 builder.Services.AddHostedService<MailQueueWorker>();
-builder.Services.AddHostedService<DeadlineReminderService>();
 
 // Türkçe karakterler sayfa kaynağında &#x131; gibi kodlanmasın.
 builder.Services.AddSingleton(HtmlEncoder.Create(UnicodeRanges.All));

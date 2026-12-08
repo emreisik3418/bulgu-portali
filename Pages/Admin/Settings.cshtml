@@ -77,6 +77,46 @@
     </div>
 
     <div class="card mt-4">
+        <div class="card-header fw-semibold">Sorumlu seçimi</div>
+        <div class="card-body">
+            <div class="row g-4">
+                <div class="col-lg-5">
+                    <label class="form-label" asp-for="AssigneeGroup">Sorumlu AD grubu</label>
+                    <input class="form-control" asp-for="AssigneeGroup" placeholder="SIRKET\BulguPortal_Sorumlu" />
+                    <div class="form-text">
+                        Bulguya sorumlu atanırken yalnızca bu grubun üyeleri listelenir (iç içe gruplar dahil).
+                        Boş bırakırsanız tüm AD kullanıcıları isimle aranabilir. Gruba eklenen kişiler en geç 15 dakika içinde listede görünür;
+                        hemen görünmesi için Kaydet'e basmanız yeterli.
+                    </div>
+                </div>
+                <div class="col-lg-7">
+                    @if (!string.IsNullOrWhiteSpace(Model.AssigneeGroup))
+                    {
+                        <div class="small fw-semibold mb-1">Grup üyeleri (@Model.GroupMembers.Count)</div>
+                        @if (Model.GroupMembers.Count == 0)
+                        {
+                            <div class="text-danger small">Grup bulunamadı veya aktif üyesi yok.</div>
+                        }
+                        else
+                        {
+                            <div class="member-list small">
+                                @foreach (var m in Model.GroupMembers)
+                                {
+                                    <div>@m.DisplayName <span class="text-muted">· @m.UserName@(string.IsNullOrEmpty(m.Email) ? " · e-posta yok" : "")</span></div>
+                                }
+                            </div>
+                        }
+                    }
+                    else
+                    {
+                        <div class="text-muted small">Grup tanımlı değil; sorumlu alanında isimle arama yapılır.</div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card mt-4">
         <div class="card-header d-flex justify-content-between align-items-center">
             <span class="fw-semibold">Ürünler ve bileşenler</span>
             <button type="button" class="btn btn-outline-primary btn-sm" id="addProduct">+ Ürün ekle</button>

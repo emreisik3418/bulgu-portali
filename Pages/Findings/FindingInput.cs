@@ -45,10 +45,6 @@ public class FindingInput
     [Display(Name = "Risk")]
     public RiskLevel Risk { get; set; } = RiskLevel.Orta;
 
-    [Required(ErrorMessage = "Termin tarihi zorunludur.")]
-    [Display(Name = "Termin")]
-    public DateOnly? DueDate { get; set; }
-
     [Display(Name = "Sorumlu")]
     public string? AssigneeUserName { get; set; }
 
@@ -63,7 +59,6 @@ public class FindingInput
         Priority = f.Priority,
         Unit = f.Unit,
         Risk = f.Risk,
-        DueDate = f.DueDate,
         AssigneeUserName = f.Assignee?.UserName
     };
 
@@ -77,7 +72,6 @@ public class FindingInput
         f.Priority = Priority;
         f.Unit = Unit;
         f.Risk = Risk;
-        f.DueDate = DueDate!.Value;
     }
 
     /// <summary>

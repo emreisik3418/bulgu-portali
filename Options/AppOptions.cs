@@ -13,14 +13,6 @@ public class PortalOptions
     /// <summary>Bulgu numarası öneki: BLG-2026-0001</summary>
     public string IdPrefix { get; set; } = "BLG";
 
-    /// <summary>Termine kaç gün kala hatırlatma gideceği. Boşsa 7, 3, 1.</summary>
-    public List<int> ReminderDays { get; set; } = new();
-
-    /// <summary>Hatırlatmalar bu saatten sonra gönderilir (sunucu saati).</summary>
-    public int ReminderHour { get; set; } = 9;
-
-    /// <summary>Geciken bulgu maillerine bilgi olarak eklenecek adresler (ör. birim yöneticileri).</summary>
-    public List<string> OverdueCcEmails { get; set; } = new();
 }
 
 public class StorageOptions
@@ -107,6 +99,9 @@ public class StaticUser
 public class LookupOptions
 {
     public const string Section = "Lookups";
+
+    /// <summary>Sorumlu olarak seçilebilecek kişilerin AD grubu, ör. "SIRKET\\BulguPortal_Sorumlu". Boşsa herkes aranabilir.</summary>
+    public string? AssigneeGroup { get; set; }
 
     public List<string> Units { get; set; } = new();
     public List<string> IssueTypes { get; set; } = new();

@@ -101,3 +101,4 @@ a.stat-card:hover { background: #f8fafc; }
 
 /* Ayarlar */
 .settings-list { font-size: .9rem; line-height: 1.6; }
+.member-list { max-height: 220px; overflow-y: auto; border: 1px solid #e3e7ee; border-radius: .375rem; padding: .5rem .75rem; background: #fff; }

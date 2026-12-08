@@ -3,6 +3,9 @@
     var lookups = (BulguPortal.Services.Settings.LookupSettings?)ViewData["Lookups"] ?? new BulguPortal.Services.Settings.LookupSettings();
     var units = lookups.Units;
     var maxMb = ViewData["MaxFileSizeMb"] ?? 5;
+    var assigneeOptions = ViewData["AssigneeOptions"] as IReadOnlyList<UserRef>;
+    var assigneeGroup = ViewData["AssigneeGroup"] as string;
+    var currentAssignee = ViewData["CurrentAssignee"] as UserRef;
 
     // Düzenlemede, listeden kaldırılmış eski bir değer seçili kalabilsin.
     IEnumerable<string> With(IEnumerable<string> list, string? current) =>
@@ -83,17 +86,34 @@
         </select>
         <span asp-validation-for="Unit" class="text-danger small"></span>
     </div>
-    <div class="col-md-4">
-        <label asp-for="DueDate" class="form-label"></label>
-        <input asp-for="DueDate" type="date" asp-format="{0:yyyy-MM-dd}" class="form-control" />
-        <span asp-validation-for="DueDate" class="text-danger small"></span>
-    </div>
-    <div class="col-md-4">
+    <div class="col-md-8">
         <label asp-for="AssigneeUserName" class="form-label"></label>
-        <input asp-for="AssigneeUserName" class="form-control" list="userOptions" autocomplete="off"
-               placeholder="İsim yazarak arayın"
-               data-user-search="@Url.Content("~/api/users")" />
-        <datalist id="userOptions"></datalist>
+        @if (assigneeOptions is not null)
+        {
+            <select asp-for="AssigneeUserName" class="form-select">
+                <option value="">Seçin…</option>
+                @foreach (var u in assigneeOptions)
+                {
+                    <option value="@u.UserName">@u.DisplayName@(string.IsNullOrEmpty(u.Email) ? "" : $" ({u.Email})")</option>
+                }
+                @if (currentAssignee is not null && !assigneeOptions.Any(u => u.Is(currentAssignee.UserName)))
+                {
+                    <option value="@currentAssignee.UserName">@currentAssignee.DisplayName (grupta değil)</option>
+                }
+            </select>
+            <div class="form-text">@assigneeGroup grubunun üyeleri listeleniyor.</div>
+        }
+        else
+        {
+            <input asp-for="AssigneeUserName" class="form-control" list="userOptions" autocomplete="off"
+                   placeholder="İsim yazarak arayın"
+                   data-user-search="@Url.Content("~/api/users")" />
+            <datalist id="userOptions"></datalist>
+            @if (!string.IsNullOrWhiteSpace(assigneeGroup))
+            {
+                <div class="form-text text-warning-emphasis">@assigneeGroup grubunun üyeleri okunamadı; isimle arayabilirsiniz.</div>
+            }
+        }
         <span asp-validation-for="AssigneeUserName" class="text-danger small"></span>
     </div>
 </div>

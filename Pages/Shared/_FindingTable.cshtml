@@ -18,7 +18,7 @@ else
                     <th>Risk</th>
                     <th>Aşama</th>
                     <th>Sorumlu</th>
-                    <th>Termin</th>
+                    <th>Açılış</th>
                 </tr>
             </thead>
             <tbody>
@@ -34,7 +34,13 @@ else
                         <td><span class="badge risk @f.Risk.CssClass()">@f.Risk.ToDisplay()</span></td>
                         <td><partial name="_StatusBadge" model="f.Status" /></td>
                         <td>@(f.Assignee?.ToString() ?? "-")</td>
-                        <td class="text-nowrap"><partial name="_DueDate" model="f" /></td>
+                        <td class="text-nowrap">
+                            @f.CreatedAt.ToString("dd.MM.yyyy")
+                            @if (f.IsActive)
+                            {
+                                <span class="text-muted small">(@f.AgeDays(DateTime.Now) gün)</span>
+                            }
+                        </td>
                     </tr>
                 }
             </tbody>

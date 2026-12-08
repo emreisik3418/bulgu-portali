@@ -13,12 +13,13 @@ using Microsoft.Extensions.Options;
 
 namespace BulguPortal.Pages.Findings;
 
-/// <summary>Denetçilerin bulgu bilgilerini, sorumluyu ve termini düzenlediği sayfa.</summary>
+/// <summary>Denetçilerin bulgu bilgilerini, ve sorumluyu düzenlediği sayfa.</summary>
 [Authorize(Policy = Policies.Denetci)]
 public class EditModel(
     IFindingRepository repository,
     IAttachmentStore attachments,
     IUserDirectory directory,
+    AssigneeHelper assignees,
     RichTextService richText,
     NotificationService notifications,
     LookupStore lookups,
@@ -48,18 +49,12 @@ public class EditModel(
         if (f is null) return NotFound();
         if (f.IsFinished) return Closed(f);
         Finding = f;
-        SetViewData();
+        var options = SetViewData();
 
         Input.ValidateLookups(lookups.Current, ModelState, f);
 
-        UserRef? assignee = null;
-        if (!string.IsNullOrWhiteSpace(Input.AssigneeUserName))
-        {
-            assignee = directory.Find(Input.AssigneeUserName);
-            if (assignee is null)
-                ModelState.AddModelError("Input.AssigneeUserName", "Kullanıcı Active Directory'de bulunamadı.");
-        }
-        else if (f.Status != FindingStatus.Taslak)
+        var assignee = assignees.Resolve(Input.AssigneeUserName, options, f.Assignee, ModelState);
+        if (string.IsNullOrWhiteSpace(Input.AssigneeUserName) && f.Status != FindingStatus.Taslak)
         {
             ModelState.AddModelError("Input.AssigneeUserName", "Yayınlanmış bir bulgunun sorumlusu boş bırakılamaz.");
         }
@@ -85,8 +80,6 @@ public class EditModel(
             var updated = await repository.UpdateAsync(id, x =>
             {
                 var notes = new List<string>();
-                if (x.DueDate != Input.DueDate!.Value)
-                    notes.Add($"Termin {x.DueDate:dd.MM.yyyy} → {Input.DueDate:dd.MM.yyyy}");
                 if (assigneeChanged)
                     notes.Add($"Sorumlu {x.Assignee?.ToString() ?? "-"} → {assignee?.ToString() ?? "-"}");
 
@@ -125,10 +118,15 @@ public class EditModel(
         }
     }
 
-    private void SetViewData()
+    private IReadOnlyList<UserRef>? SetViewData()
     {
+        var options = assignees.Options();
         ViewData["Lookups"] = lookups.Current;
         ViewData["MaxFileSizeMb"] = storage.Value.MaxFileSizeMb;
+        ViewData["AssigneeOptions"] = options;
+        ViewData["AssigneeGroup"] = assignees.Group;
+        ViewData["CurrentAssignee"] = Finding?.Assignee;
+        return options;
     }
 
     private IActionResult Closed(Finding f)

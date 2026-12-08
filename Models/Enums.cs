@@ -7,7 +7,7 @@ public enum FindingStatus
     AksiyonPlani,
     Cozumde,
     Dogrulamada,
-    TerminUzatmaTalebi,
+    TerminUzatmaTalebi, // kullanılmıyor; eski kayıtlar açılışta önceki aşamaya taşınır
     Kapandi,
     Iptal
 }

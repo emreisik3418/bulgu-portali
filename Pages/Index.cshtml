@@ -1,4 +1,4 @@
-﻿@page
+@page
 @model IndexModel
 @{
     ViewData["Title"] = "Ana Sayfa";
@@ -12,22 +12,22 @@
         </a>
     </div>
     <div class="col-6 col-lg">
-        <a class="stat-card stat-danger" asp-page="/Findings/Index" asp-route-overdue="true">
-            <div class="stat-value">@Model.OverdueCount</div>
-            <div class="stat-label">Termini geçen</div>
+        <a class="stat-card stat-warning" asp-page="/Findings/Index" asp-route-mine="true">
+            <div class="stat-value">@Model.AssignedToMeCount</div>
+            <div class="stat-label">Bana atanan</div>
         </a>
-    </div>
-    <div class="col-6 col-lg">
-        <div class="stat-card stat-warning">
-            <div class="stat-value">@Model.DueThisWeekCount</div>
-            <div class="stat-label">7 gün içinde termini dolan</div>
-        </div>
     </div>
     <div class="col-6 col-lg">
         <a class="stat-card" asp-page="/Findings/Index" asp-route-status="@FindingStatus.Dogrulamada">
             <div class="stat-value">@Model.WaitingVerificationCount</div>
-            <div class="stat-label">Doğrulama / uzatma bekleyen</div>
+            <div class="stat-label">Doğrulama bekleyen</div>
         </a>
+    </div>
+    <div class="col-6 col-lg">
+        <div class="stat-card">
+            <div class="stat-value">@Model.OpenedThisMonthCount</div>
+            <div class="stat-label">Bu ay açılan</div>
+        </div>
     </div>
     <div class="col-6 col-lg">
         <div class="stat-card stat-success">
@@ -48,14 +48,14 @@
 <div class="row g-4">
     <div class="col-xl-6">
         <div class="card h-100">
-            <div class="card-header fw-semibold text-danger">Termini geçen bulgular</div>
-            <div class="card-body"><partial name="_FindingTable" model="Model.Overdue" /></div>
+            <div class="card-header fw-semibold">Doğrulama bekleyen bulgular</div>
+            <div class="card-body"><partial name="_FindingTable" model="Model.WaitingVerification" /></div>
         </div>
     </div>
     <div class="col-xl-6">
         <div class="card h-100">
-            <div class="card-header fw-semibold">Termini yaklaşan bulgular (7 gün)</div>
-            <div class="card-body"><partial name="_FindingTable" model="Model.DueSoon" /></div>
+            <div class="card-header fw-semibold">Son açılan bulgular</div>
+            <div class="card-body"><partial name="_FindingTable" model="Model.Recent" /></div>
         </div>
     </div>
 </div>

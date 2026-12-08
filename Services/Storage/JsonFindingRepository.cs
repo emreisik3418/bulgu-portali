@@ -143,7 +143,15 @@ public sealed class JsonFindingRepository : IFindingRepository, IDisposable
                 await using var fs = File.OpenRead(file);
                 var f = await JsonSerializer.DeserializeAsync<Finding>(fs, JsonDefaults.Options, ct);
                 if (f is not null && !string.IsNullOrWhiteSpace(f.Id))
+                {
+                    // Termin uzatma aşaması kaldırıldı: bu aşamadaki eski kayıtlar önceki aşamalarına döner.
+                    if (f.Status == FindingStatus.TerminUzatmaTalebi)
+                    {
+                        f.Status = f.StatusBeforeExtension ?? FindingStatus.Acik;
+                        f.StatusBeforeExtension = null;
+                    }
                     _items[f.Id] = f;
+                }
             }
             catch (Exception ex)
             {

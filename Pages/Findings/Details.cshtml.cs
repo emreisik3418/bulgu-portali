@@ -17,7 +17,6 @@ public class WorkflowForm
     public WorkflowAction Action { get; set; }
     public string? Note { get; set; }
     public string? ActionPlan { get; set; }
-    public DateOnly? NewDueDate { get; set; }
 }
 
 public class DetailsModel(
@@ -61,11 +60,10 @@ public class DetailsModel(
         {
             Action = Wf.Action,
             Note = Wf.Note?.Trim(),
-            ActionPlan = Wf.ActionPlan?.Trim(),
-            NewDueDate = Wf.NewDueDate
+            ActionPlan = Wf.ActionPlan?.Trim()
         };
 
-        var errors = workflow.Validate(Finding, User, input, DateOnly.FromDateTime(DateTime.Today));
+        var errors = workflow.Validate(Finding, User, input);
         if (errors.Count > 0)
         {
             TempData["Error"] = string.Join(" ", errors);

@@ -37,6 +37,10 @@ public class SettingsModel(
     [BindProperty] public string? PlatformsText { get; set; }
     [BindProperty] public string? PrioritiesText { get; set; }
     [BindProperty] public string? UnitsText { get; set; }
+    [BindProperty] public string? AssigneeGroup { get; set; }
+
+    /// <summary>Sorumlu grubunun şu anki üyeleri (önizleme).</summary>
+    public IReadOnlyList<UserRef> GroupMembers { get; private set; } = [];
     [BindProperty] public List<ProductForm> Products { get; set; } = new();
 
     public LookupSettings Current => store.Current;
@@ -134,6 +138,8 @@ public class SettingsModel(
         PlatformsText = Join(s.Platforms);
         PrioritiesText = Join(s.Priorities);
         UnitsText = Join(s.Units);
+        AssigneeGroup = s.AssigneeGroup;
+        GroupMembers = directory.GetGroupMembers(s.AssigneeGroup);
         Products = s.Products.Select(p => new ProductForm { Name = p.Name, ComponentsText = Join(p.Components) }).ToList();
     }
 
@@ -144,8 +150,19 @@ public class SettingsModel(
             IssueTypes = ParseList(IssueTypesText, nameof(IssueTypesText), "Tip"),
             Platforms = ParseList(PlatformsText, nameof(PlatformsText), "Platform"),
             Priorities = ParseList(PrioritiesText, nameof(PrioritiesText), "Öncelik"),
-            Units = ParseList(UnitsText, nameof(UnitsText), "Birim")
+            Units = ParseList(UnitsText, nameof(UnitsText), "Birim"),
+            AssigneeGroup = string.IsNullOrWhiteSpace(AssigneeGroup) ? null : AssigneeGroup.Trim()
         };
+
+        // Grup değiştiyse veya yeniden kontrol isteniyorsa önbelleği temizleyip üyeleri yeniden oku.
+        if (settings.AssigneeGroup is not null)
+        {
+            directory.InvalidateGroup(settings.AssigneeGroup);
+            GroupMembers = directory.GetGroupMembers(settings.AssigneeGroup);
+            if (GroupMembers.Count == 0)
+                ModelState.AddModelError(nameof(AssigneeGroup),
+                    $"'{settings.AssigneeGroup}' grubu AD'de bulunamadı veya aktif üyesi yok. Grup adını DOMAIN\\GrupAdı biçiminde kontrol edin ya da alanı boş bırakın.");
+        }
 
         // Adı ve bileşeni boş olan satırlar silinmiş kabul edilir.
         Products = Products.Where(p => !string.IsNullOrWhiteSpace(p.Name) || !string.IsNullOrWhiteSpace(p.ComponentsText)).ToList();

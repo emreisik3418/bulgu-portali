@@ -139,6 +139,68 @@ Yerelde:
 
 **Güncelleme:** Siteyi durdurun (veya `app_offline.htm` koyun), yeni `publish` çıktısını kopyalayın ve siteyi başlatın. Veri klasörü site dışında olduğu için etkilenmez.
 
+## 3b. Windows servisi olarak kurulum (IIS yerine)
+
+IIS kullanmak istemezseniz uygulama kendi web sunucusuyla (Kestrel) **Windows servisi** olarak çalışabilir.
+Sunucu açılınca otomatik başlar, çökerse 1 dakika sonra yeniden başlar. Windows (AD) girişi bu modda da çalışır.
+IIS ve servis yöntemlerinden **yalnızca birini** kullanın.
+
+**Gereksinimler:** Sunucuda **.NET 8 Hosting Bundle** veya **ASP.NET Core Runtime 8** kurulu olmalı.
+
+1. Proje klasöründe yayın paketini hazırlayın:
+   ```
+   dotnet publish -c Release -r win-x64 --self-contained false -o publish
+   ```
+2. `publish` ve `deploy` klasörlerini sunucuya kopyalayın (aynı üst klasörde dursunlar).
+3. PowerShell'i **yönetici olarak** açıp kurun:
+   ```powershell
+   Set-ExecutionPolicy -Scope Process Bypass
+   .\deploy\install-service.ps1
+   ```
+   Betik şunları yapar: dosyaları `C:\BulguPortal\app` klasörüne kopyalar, `BulguPortal` servisini oluşturur,
+   servis hesabına veri klasörlerinde (Storage:DataPath / UploadPath) yazma yetkisi verir, güvenlik duvarında
+   portu açar, servisi başlatıp giriş sayfasını test eder.
+4. İlk kurulumdan sonra `C:\BulguPortal\app\appsettings.json` içindeki SMTP, AD grubu, `Portal:BaseUrl` ve veri yolu
+   ayarlarını düzenleyip `Restart-Service BulguPortal` ile servisi yeniden başlatın.
+
+Betik parametreleri:
+
+| Parametre | Varsayılan | Açıklama |
+|---|---|---|
+| `-InstallPath` | `C:\BulguPortal\app` | Uygulama klasörü |
+| `-Account` | `NT AUTHORITY\NetworkService` | Servis hesabı. Domain hesabı (`SIRKET\svc_bulgu`, şifre sorulur) veya gMSA (`SIRKET\gmsa_bulgu$`) olabilir |
+| `-Urls` | `http://*:5080` | Dinlenecek adres. HTTPS'i appsettings'te tanımladıysanız `""` verin |
+| `-FirewallPort` | `5080` | Güvenlik duvarında açılacak port (`0`: kural ekleme) |
+
+**Güncelleme:** Yeni sürümü yayınlayıp aynı betiği tekrar çalıştırın. Servis durdurulur, dosyalar güncellenir,
+sunucudaki `appsettings*.json` dosyaları **korunur**, servis yeniden başlatılır. Veri klasörüne dokunulmaz.
+
+**Kaldırma:** `.\deploy\uninstall-service.ps1` (servisi ve güvenlik duvarı kuralını siler; uygulama ve veri klasörleri kalır).
+
+**Günlükler:** Olay Görüntüleyicisi → Windows Günlükleri → Uygulama, kaynak `BulguPortal`. Mail kayıtları her zamanki gibi `Data/Logs` altında.
+
+**HTTPS (önerilir; giriş sayfasında şifre gönderilir):** Sertifikayı sunucunun *Yerel Bilgisayar → Kişisel* deposuna yükleyin,
+servis hesabına sertifikanın özel anahtarı için okuma izni verin (certlm.msc → sertifika → Tüm Görevler → Özel Anahtarları Yönet),
+`appsettings.json` dosyasına şunu ekleyin ve betiği `-Urls "" -FirewallPort 443` ile çalıştırın:
+```json
+"Kestrel": {
+  "Endpoints": {
+    "Http":  { "Url": "http://*:80" },
+    "Https": {
+      "Url": "https://*:443",
+      "Certificate": { "Subject": "bulguportal.sirket.local", "Store": "My", "Location": "LocalMachine" }
+    }
+  }
+}
+```
+
+**Windows girişi (Kerberos) notu:** Kullanıcılar portala sunucunun kendi adı yerine bir takma adla
+(ör. `bulguportal.sirket.local`) giriyorsa, BT ekibinin bu ad için SPN tanımlaması gerekir:
+- NETWORK SERVICE kullanılıyorsa: `setspn -S HTTP/bulguportal.sirket.local SUNUCUADI`
+- Domain servis hesabı kullanılıyorsa: `setspn -S HTTP/bulguportal.sirket.local SIRKET\svc_bulgu`
+
+SPN yoksa tarayıcı NTLM'e düşer ve giriş genelde yine çalışır; ama bazı tarayıcılarda şifre penceresi çıkabilir.
+
 ## 4. Yedekleme
 
 `D:\BulguPortalData` klasörünün tamamını (Data + Uploads) her gece yedekleyin. Örnek:

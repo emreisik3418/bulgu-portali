@@ -13,8 +13,20 @@ using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.Negotiate;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.Localization;
+using Microsoft.Extensions.Hosting.WindowsServices;
 
-var builder = WebApplication.CreateBuilder(args);
+// Windows servisi olarak çalışırken çalışma klasörü System32 olur; ayar dosyaları ve göreli
+// veri yolları (App_Data) uygulamanın kendi klasöründen okunsun diye içerik kökü sabitlenir.
+var builder = WebApplication.CreateBuilder(new WebApplicationOptions
+{
+    Args = args,
+    ContentRootPath = WindowsServiceHelpers.IsWindowsService() ? AppContext.BaseDirectory : default
+});
+
+// Windows servisi desteği: servis olarak başlatılınca Servis Denetim Yöneticisi'ne bağlanır,
+// hataları Olay Görüntüleyicisi'ne (Uygulama günlüğü, kaynak: BulguPortal) yazar.
+// IIS altında veya komut satırından (dotnet run) çalışırken hiçbir etkisi yoktur.
+builder.Services.AddWindowsService(o => o.ServiceName = "BulguPortal");
 
 // ---------- Yapılandırma ----------
 builder.Services.Configure<PortalOptions>(builder.Configuration.GetSection(PortalOptions.Section));

@@ -4,25 +4,28 @@
     ViewData["Title"] = "Bulgular";
 }
 
-<div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">
-    <h1 class="h4 mb-0">Bulgular <span class="text-muted fs-6">(@Model.Items.Count)</span></h1>
-    <div class="d-flex gap-2">
-        <a class="btn btn-outline-secondary btn-sm" asp-page-handler="Export" asp-all-route-data="Model.RouteValues">Excel'e aktar</a>
+<div class="page-head">
+    <div>
+        <h1>Bulgular</h1>
+        <p class="lede">Filtrelere uyan <span class="num">@Model.Items.Count</span> bulgu.</p>
+    </div>
+    <div class="actions">
+        <a class="btn btn-outline-secondary" asp-page-handler="Export" asp-all-route-data="Model.RouteValues">Excel'e aktar</a>
         @if (User.IsDenetci())
         {
-            <a class="btn btn-primary btn-sm" asp-page="Create">+ Yeni Bulgu</a>
+            <a class="btn btn-primary" asp-page="Create">Yeni bulgu aç</a>
         }
     </div>
 </div>
 
-<form method="get" class="card card-body mb-3">
+<form method="get" class="filter-bar">
     <div class="row g-2 align-items-end">
         <div class="col-md-3">
-            <label class="form-label small mb-1">Ara</label>
+            <label class="form-label">Ara</label>
             <input class="form-control form-control-sm" name="q" value="@Model.Q" placeholder="No, başlık, açıklama, sorumlu" />
         </div>
         <div class="col-6 col-md-2">
-            <label class="form-label small mb-1">Aşama</label>
+            <label class="form-label">Aşama</label>
             <select class="form-select form-select-sm" name="status">
                 <option value="" selected="@(string.IsNullOrEmpty(Model.Status))">Aktif olanlar</option>
                 <option value="all" selected="@(Model.Status == "all")">Tümü</option>
@@ -33,35 +36,35 @@
             </select>
         </div>
         <div class="col-6 col-md-2">
-            <label class="form-label small mb-1">Tip</label>
+            <label class="form-label">Tip</label>
             <select class="form-select form-select-sm" name="type">
                 <option value="">Tümü</option>
                 @foreach (var v in Model.Lookups.IssueTypes) { <option value="@v" selected="@(Model.Type == v)">@v</option> }
             </select>
         </div>
         <div class="col-6 col-md-2">
-            <label class="form-label small mb-1">Ürün</label>
+            <label class="form-label">Ürün</label>
             <select class="form-select form-select-sm" name="product">
                 <option value="">Tümü</option>
                 @foreach (var v in Model.Lookups.Products.Select(p => p.Name)) { <option value="@v" selected="@(Model.Product == v)">@v</option> }
             </select>
         </div>
         <div class="col-6 col-md-2">
-            <label class="form-label small mb-1">Platform</label>
+            <label class="form-label">Platform</label>
             <select class="form-select form-select-sm" name="platform">
                 <option value="">Tümü</option>
                 @foreach (var v in Model.Lookups.Platforms) { <option value="@v" selected="@(Model.Platform == v)">@v</option> }
             </select>
         </div>
         <div class="col-6 col-md-2">
-            <label class="form-label small mb-1">Öncelik</label>
+            <label class="form-label">Öncelik</label>
             <select class="form-select form-select-sm" name="priority">
                 <option value="">Tümü</option>
                 @foreach (var v in Model.Lookups.Priorities) { <option value="@v" selected="@(Model.Priority == v)">@v</option> }
             </select>
         </div>
         <div class="col-6 col-md-2">
-            <label class="form-label small mb-1">Birim</label>
+            <label class="form-label">Birim</label>
             <select class="form-select form-select-sm" name="unit">
                 <option value="">Tümü</option>
                 @foreach (var u in Model.Units)
@@ -71,7 +74,7 @@
             </select>
         </div>
         <div class="col-6 col-md-2">
-            <label class="form-label small mb-1">Risk</label>
+            <label class="form-label">Risk</label>
             <select class="form-select form-select-sm" name="risk">
                 <option value="">Tümü</option>
                 @foreach (var r in Enum.GetValues<RiskLevel>())
@@ -85,7 +88,7 @@
         </div>
         <div class="col-md-2 d-flex gap-2 align-items-end">
             <button class="btn btn-primary btn-sm" type="submit">Filtrele</button>
-            <a class="btn btn-link btn-sm" asp-page="Index">Temizle</a>
+            <a class="btn btn-link btn-sm" asp-page="Index">Filtreleri temizle</a>
         </div>
     </div>
 </form>

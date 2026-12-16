@@ -11,7 +11,7 @@ ASP.NET Core 8 (Razor Pages), Windows/AD girişi, JSON dosya deposu, klasörde g
 - **Sınıflandırma:** Tip, Platform, Ürün, Bileşen (ürüne göre süzülür), Öncelik, Risk ve Birim. Değer listeleri Ayarlar sayfasından yönetilir.
 - **Açıklama editörü:** Kalın/italik, başlık, liste, renk ve bağlantı desteği vardır. Ekran görüntüsü **Ctrl+V** ile yapıştırılabilir veya sürükleyip bırakılabilir. Görseller kaydederken dosyaya çevrilir ve HTML güvenlik için temizlenir.
 - **Ek görseller:** Bulgu detayında kanıt görselleri ayrıca yüklenebilir (JPG/PNG/GIF/WEBP). Dosya içeriği kontrol edilir ve görseller oturum kontrolüyle sunulur.
-- **Sorumlu seçimi:** Ayarlar'da bir AD grubu tanımlanırsa sorumlu yalnızca o grubun üyeleri arasından seçilir (açılır liste); tanımlı değilse AD'de isimle aranır. Bulgular açılış tarihine ve açık kaldıkları gün sayısına göre izlenir.
+- **Sorumlu seçimi:** Ayarlar'da bir AD grubu tanımlanırsa sorumlu yalnızca o grubun üyeleri arasından seçilir (açılır liste); grup üyelerinden istenenler Ayarlar'da listeden çıkarılabilir. Grup tanımlı değilse AD'de isimle aranır. Bulgular açılış tarihine ve açık kaldıkları gün sayısına göre izlenir.
 - **Aşama takibi:** Her işlem kimin, ne zaman ve hangi açıklamayla yaptığıyla birlikte geçmişe yazılır.
 - **Mail:** Atama, aşama değişikliği ve yorumda mail gider.
 - **Eşzamanlılık:** İki kişi aynı bulguyu aynı anda değiştirirse ikincisi uyarı alır; veri ezilmez.
@@ -48,7 +48,8 @@ Services/Users/         Active Directory'den ad/e-posta okuma ve kullanıcı ara
 Services/Workflow/      Aşama geçişleri ve kurallar
 Services/RichText/      Açıklama editörü HTML'inin temizlenmesi, yapıştırılan görsellerin dosyaya çevrilmesi
 Services/Mail/          SMTP gönderimi (MailKit), mail kuyruğu, bildirim şablonları, mail logu
-Pages/                  Ana sayfa, bulgu listesi, yeni bulgu, düzenleme, detay
+Pages/                  Genel bakış (aşama akış şeridi), bulgu listesi, yeni bulgu, düzenleme, detay, ayarlar, giriş
+wwwroot/css/site.css    Tasarım: renkler ve ölçüler dosyanın başındaki değişkenlerde (--pine, --canvas ...)
 ```
 
 ## Veri yapısı

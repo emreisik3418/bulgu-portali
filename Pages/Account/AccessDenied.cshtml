@@ -1,14 +1,10 @@
 @page
 @{
-    ViewData["Title"] = "Yetkiniz yok";
+    ViewData["Title"] = "Erişim yok";
 }
 
-<div class="row justify-content-center">
-    <div class="col-md-6">
-        <div class="card card-body text-center py-5">
-            <h1 class="h4">Bu sayfaya erişim yetkiniz yok</h1>
-            <p class="text-muted mb-4">Yetki gerektiğini düşünüyorsanız portal yöneticisiyle iletişime geçin.</p>
-            <div><a class="btn btn-primary" asp-page="/Index">Ana sayfaya dön</a></div>
-        </div>
-    </div>
+<div class="notice">
+    <h1>Bu sayfayı açma yetkiniz yok</h1>
+    <p class="text-muted">Bu sayfa yalnızca belirli rollere açık. Erişmeniz gerekiyorsa portal yöneticisinden yetki isteyin.</p>
+    <a class="btn btn-primary" asp-page="/Index">Genel bakışa dön</a>
 </div>

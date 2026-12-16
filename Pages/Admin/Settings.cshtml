@@ -13,127 +13,130 @@
             </div>
         }
     }
+    var excludedCount = Model.GroupMembers.Count(m => Model.IsExcluded(m));
 }
 
-<div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
+<div class="page-head">
     <div>
-        <h1 class="h4 mb-1">Ayarlar</h1>
-        <div class="text-muted small">Bulgu formundaki açılır listeleri buradan yönetin. Her satıra bir değer yazın; sıralama formdaki sırayı belirler.</div>
+        <h1>Ayarlar</h1>
+        <p class="lede">
+            Bulgu formundaki listeleri ve sorumlu seçimini buradan yönetin.
+            @if (Model.Current.UpdatedAt is { } at)
+            {
+                <span class="d-block small mt-1">En son @Model.Current.UpdatedBy tarafından, <span class="num">@at.ToString("dd.MM.yyyy HH:mm")</span> tarihinde güncellendi.</span>
+            }
+        </p>
     </div>
-    @if (Model.Current.UpdatedAt is { } at)
-    {
-        <div class="text-muted small">Son güncelleme: @at.ToString("dd.MM.yyyy HH:mm") · @Model.Current.UpdatedBy</div>
-    }
-</div>
-
-<div class="alert alert-info small py-2">
-    Bir değeri silmek veya yeniden adlandırmak mevcut bulguları değiştirmez; o bulgular eski değerle görünmeye devam eder
-    ve düzenlenirken eski değer seçili kalır.
 </div>
 
 <form method="post" id="settingsForm">
     @if (!ViewData.ModelState.IsValid)
     {
-        <div asp-validation-summary="All" class="alert alert-danger py-2"></div>
+        <div asp-validation-summary="All" class="alert alert-danger"></div>
     }
 
-    <div class="row g-4">
-        <div class="col-lg-3 col-md-6">
-            <div class="card h-100">
-                <div class="card-header fw-semibold">Tip</div>
-                <div class="card-body">
-                    <textarea class="form-control settings-list" asp-for="IssueTypesText" rows="8"></textarea>
-                    @{ UsageLine(nameof(Model.IssueTypesText)); }
-                </div>
-            </div>
-        </div>
-        <div class="col-lg-3 col-md-6">
-            <div class="card h-100">
-                <div class="card-header fw-semibold">Platform</div>
-                <div class="card-body">
-                    <textarea class="form-control settings-list" asp-for="PlatformsText" rows="8"></textarea>
-                    @{ UsageLine(nameof(Model.PlatformsText)); }
-                </div>
-            </div>
-        </div>
-        <div class="col-lg-3 col-md-6">
-            <div class="card h-100">
-                <div class="card-header fw-semibold">Öncelik</div>
-                <div class="card-body">
-                    <textarea class="form-control settings-list" asp-for="PrioritiesText" rows="8"></textarea>
-                    @{ UsageLine(nameof(Model.PrioritiesText)); }
-                </div>
-            </div>
-        </div>
-        <div class="col-lg-3 col-md-6">
-            <div class="card h-100">
-                <div class="card-header fw-semibold">Birim</div>
-                <div class="card-body">
-                    <textarea class="form-control settings-list" asp-for="UnitsText" rows="8"></textarea>
-                    @{ UsageLine(nameof(Model.UnitsText)); }
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <div class="card mt-4">
-        <div class="card-header fw-semibold">Sorumlu seçimi</div>
+    <section class="card mb-4" aria-labelledby="assigneeTitle">
+        <div class="card-header" id="assigneeTitle">Sorumlu seçimi</div>
         <div class="card-body">
             <div class="row g-4">
                 <div class="col-lg-5">
                     <label class="form-label" asp-for="AssigneeGroup">Sorumlu AD grubu</label>
                     <input class="form-control" asp-for="AssigneeGroup" placeholder="SIRKET\BulguPortal_Sorumlu" />
                     <div class="form-text">
-                        Bulguya sorumlu atanırken yalnızca bu grubun üyeleri listelenir (iç içe gruplar dahil).
-                        Boş bırakırsanız tüm AD kullanıcıları isimle aranabilir. Gruba eklenen kişiler en geç 15 dakika içinde listede görünür;
-                        hemen görünmesi için Kaydet'e basmanız yeterli.
+                        Bulguya sorumlu atanırken bu grubun üyeleri listelenir (iç içe gruplar dahil). Boş bırakırsanız
+                        tüm AD kullanıcıları isimle aranabilir. Gruba eklenen kişiler en geç 15 dakika içinde görünür;
+                        hemen görünmeleri için kaydetmeniz yeterli.
                     </div>
                 </div>
                 <div class="col-lg-7">
-                    @if (!string.IsNullOrWhiteSpace(Model.AssigneeGroup))
+                    @if (string.IsNullOrWhiteSpace(Model.AssigneeGroup))
                     {
-                        <div class="small fw-semibold mb-1">Grup üyeleri (@Model.GroupMembers.Count)</div>
-                        @if (Model.GroupMembers.Count == 0)
-                        {
-                            <div class="text-danger small">Grup bulunamadı veya aktif üyesi yok.</div>
-                        }
-                        else
-                        {
-                            <div class="member-list small">
-                                @foreach (var m in Model.GroupMembers)
-                                {
-                                    <div>@m.DisplayName <span class="text-muted">· @m.UserName@(string.IsNullOrEmpty(m.Email) ? " · e-posta yok" : "")</span></div>
-                                }
-                            </div>
-                        }
+                        <p class="text-muted mb-0">Grup tanımlı değil. Sorumlu alanında isimle arama yapılır.</p>
+                    }
+                    else if (Model.GroupMembers.Count == 0)
+                    {
+                        <p class="text-danger mb-0">Grup bulunamadı veya aktif üyesi yok. Grup adını DOMAIN\GrupAdı biçiminde kontrol edin.</p>
                     }
                     else
                     {
-                        <div class="text-muted small">Grup tanımlı değil; sorumlu alanında isimle arama yapılır.</div>
+                        <div class="member-tools">
+                            <span>
+                                <span class="num">@Model.GroupMembers.Count</span> üye,
+                                <span class="num" data-included-count>@(Model.GroupMembers.Count - excludedCount)</span> kişi listede
+                            </span>
+                            <input class="form-control form-control-sm ms-auto" type="search" placeholder="Üyelerde ara" data-member-filter aria-label="Üyelerde ara" />
+                        </div>
+                        <input type="hidden" name="MembersShownForGroup" value="@Model.AssigneeGroup" />
+                        <div class="member-list" role="group" aria-label="Sorumlu listesinde gösterilecek kişiler">
+                            @foreach (var m in Model.GroupMembers)
+                            {
+                                var off = Model.IsExcluded(m);
+                                <label class="member-row @(off ? "is-off" : "")" data-member="@m.DisplayName @m.UserName">
+                                    <input class="form-check-input" type="checkbox" name="IncludedMembers" value="@m.UserName" checked="@(!off)" />
+                                    <span>
+                                        <span class="name d-block">@m.DisplayName</span>
+                                        <span class="sub">@m.UserName@(string.IsNullOrEmpty(m.Email) ? ", e-posta adresi yok" : $", {m.Email}")</span>
+                                    </span>
+                                </label>
+                            }
+                        </div>
+                        <div class="form-text">İşaretini kaldırdığınız kişiler sorumlu listesinde görünmez. Daha önce atandıkları bulgular etkilenmez.</div>
                     }
                 </div>
             </div>
         </div>
-    </div>
+    </section>
 
-    <div class="card mt-4">
+    <section class="card mb-4" aria-labelledby="listsTitle">
+        <div class="card-header" id="listsTitle">Form listeleri</div>
+        <div class="card-body">
+            <p class="text-muted">
+                Her satıra bir değer yazın; satır sırası formdaki sırayı belirler. Bir değeri silmek veya adını değiştirmek
+                mevcut bulguları değiştirmez, o bulgular eski değerle görünmeye devam eder.
+            </p>
+            <div class="row g-4">
+                <div class="col-xl-3 col-md-6">
+                    <label class="form-label" asp-for="IssueTypesText">Tip</label>
+                    <textarea class="form-control settings-list" asp-for="IssueTypesText" rows="8"></textarea>
+                    @{ UsageLine(nameof(Model.IssueTypesText)); }
+                </div>
+                <div class="col-xl-3 col-md-6">
+                    <label class="form-label" asp-for="PlatformsText">Platform</label>
+                    <textarea class="form-control settings-list" asp-for="PlatformsText" rows="8"></textarea>
+                    @{ UsageLine(nameof(Model.PlatformsText)); }
+                </div>
+                <div class="col-xl-3 col-md-6">
+                    <label class="form-label" asp-for="PrioritiesText">Öncelik</label>
+                    <textarea class="form-control settings-list" asp-for="PrioritiesText" rows="8"></textarea>
+                    @{ UsageLine(nameof(Model.PrioritiesText)); }
+                </div>
+                <div class="col-xl-3 col-md-6">
+                    <label class="form-label" asp-for="UnitsText">Birim</label>
+                    <textarea class="form-control settings-list" asp-for="UnitsText" rows="8"></textarea>
+                    @{ UsageLine(nameof(Model.UnitsText)); }
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="card mb-4" aria-labelledby="productsTitle">
         <div class="card-header d-flex justify-content-between align-items-center">
-            <span class="fw-semibold">Ürünler ve bileşenler</span>
-            <button type="button" class="btn btn-outline-primary btn-sm" id="addProduct">+ Ürün ekle</button>
+            <span id="productsTitle">Ürünler ve bileşenler</span>
+            <button type="button" class="btn btn-outline-primary btn-sm" id="addProduct">Ürün ekle</button>
         </div>
         <div class="card-body">
-            <p class="text-muted small">Bileşen listesi boş bırakılan üründe formda bileşen sorulmaz.</p>
+            <p class="text-muted">Bileşen listesi boş bırakılan üründe formda bileşen sorulmaz.</p>
             <div class="row g-3" id="productList">
                 @for (var i = 0; i < Model.Products.Count; i++)
                 {
                     var count = Model.Usage.TryGetValue("Products", out var pu) && Model.Products[i].Name is { } n && pu.TryGetValue(n, out var c) ? c : 0;
-                    <div class="col-xl-3 col-lg-4 col-md-6 product-row">
-                        <div class="border rounded p-2 h-100 bg-white">
+                    <div class="col-xxl-3 col-lg-4 col-md-6 product-row">
+                        <div>
                             <div class="d-flex gap-2 mb-2">
-                                <input class="form-control form-control-sm fw-semibold" name="Products[@i].Name" value="@Model.Products[i].Name" placeholder="Ürün adı" />
-                                <button type="button" class="btn btn-outline-danger btn-sm remove-product" title="Ürünü kaldır">✕</button>
+                                <input class="form-control form-control-sm fw-semibold" name="Products[@i].Name" value="@Model.Products[i].Name" placeholder="Ürün adı" aria-label="Ürün adı" />
+                                <button type="button" class="btn btn-outline-danger btn-sm remove-product" title="Ürünü kaldır" aria-label="Ürünü kaldır">✕</button>
                             </div>
-                            <textarea class="form-control form-control-sm settings-list" name="Products[@i].ComponentsText" rows="5" placeholder="Bileşenler (her satıra bir)">@Model.Products[i].ComponentsText</textarea>
+                            <textarea class="form-control form-control-sm settings-list" name="Products[@i].ComponentsText" rows="5" placeholder="Bileşenler, her satıra bir" aria-label="Bileşenler">@Model.Products[i].ComponentsText</textarea>
                             @if (count > 0)
                             {
                                 <div class="form-text">@count bulguda kullanılıyor</div>
@@ -143,29 +146,29 @@
                 }
             </div>
         </div>
-    </div>
+    </section>
 
-    <div class="d-flex gap-2 mt-4">
-        <button type="submit" class="btn btn-primary">Kaydet</button>
+    <div class="d-flex gap-2">
+        <button type="submit" class="btn btn-primary">Ayarları kaydet</button>
         <a class="btn btn-outline-secondary" asp-page="/Admin/Settings">Değişiklikleri geri al</a>
     </div>
 </form>
 
-<div class="card mt-5" id="smtp">
-    <div class="card-header fw-semibold">Mail (SMTP) testi</div>
+<section class="card mt-5" id="smtp" aria-labelledby="smtpTitle">
+    <div class="card-header" id="smtpTitle">Mail gönderimi</div>
     <div class="card-body">
         <div class="row g-4">
             <div class="col-lg-5">
-                <dl class="info-list mb-0 small">
+                <dl class="info-list">
                     <dt>Sunucu</dt>
-                    <dd>@(string.IsNullOrWhiteSpace(Model.Smtp.Host) ? "(tanımlı değil)" : $"{Model.Smtp.Host}:{Model.Smtp.Port}")</dd>
+                    <dd>@(string.IsNullOrWhiteSpace(Model.Smtp.Host) ? "Tanımlı değil" : $"{Model.Smtp.Host}:{Model.Smtp.Port}")</dd>
                     <dt>Güvenlik</dt>
-                    <dd>@Model.Smtp.Security → @BulguPortal.Services.Mail.SmtpMailSender.ParseSecurity(Model.Smtp.Security)</dd>
-                    <dt>Kimlik doğrulama</dt>
-                    <dd>@(string.IsNullOrWhiteSpace(Model.Smtp.UserName) ? "Yok (anonim relay)" : $"Var ({Model.Smtp.UserName})")</dd>
+                    <dd>@Model.Smtp.Security (@BulguPortal.Services.Mail.SmtpMailSender.ParseSecurity(Model.Smtp.Security))</dd>
+                    <dt>Kimlik</dt>
+                    <dd>@(string.IsNullOrWhiteSpace(Model.Smtp.UserName) ? "Yok, anonim relay" : Model.Smtp.UserName)</dd>
                     <dt>Gönderen</dt>
                     <dd>@Model.Smtp.FromName &lt;@Model.Smtp.FromAddress&gt;</dd>
-                    <dt>Mail gönderimi</dt>
+                    <dt>Durum</dt>
                     <dd>
                         @if (!Model.Smtp.Enabled)
                         {
@@ -177,11 +180,11 @@
                         }
                         else
                         {
-                            <span class="text-success">Açık</span>
+                            <span style="color:var(--st-kapali-fg)">Açık</span>
                         }
                     </dd>
                 </dl>
-                <div class="form-text">Bu değerler appsettings.json → Smtp bölümünden gelir; değiştirdikten sonra uygulamayı yeniden başlatmanız gerekmez.</div>
+                <div class="form-text mt-2">Bu değerler appsettings.json dosyasının Smtp bölümünden gelir; değiştirince uygulamayı yeniden başlatmanız gerekmez.</div>
             </div>
             <div class="col-lg-7">
                 <form method="post" asp-page-handler="TestMail" asp-fragment="smtp">
@@ -215,16 +218,16 @@
             </div>
         </div>
     </div>
-</div>
+</section>
 
 <template id="productTemplate">
-    <div class="col-xl-3 col-lg-4 col-md-6 product-row">
-        <div class="border rounded p-2 h-100 bg-white">
+    <div class="col-xxl-3 col-lg-4 col-md-6 product-row">
+        <div>
             <div class="d-flex gap-2 mb-2">
-                <input class="form-control form-control-sm fw-semibold" data-field="Name" placeholder="Ürün adı" />
-                <button type="button" class="btn btn-outline-danger btn-sm remove-product" title="Ürünü kaldır">✕</button>
+                <input class="form-control form-control-sm fw-semibold" data-field="Name" placeholder="Ürün adı" aria-label="Ürün adı" />
+                <button type="button" class="btn btn-outline-danger btn-sm remove-product" title="Ürünü kaldır" aria-label="Ürünü kaldır">✕</button>
             </div>
-            <textarea class="form-control form-control-sm settings-list" data-field="ComponentsText" rows="5" placeholder="Bileşenler (her satıra bir)"></textarea>
+            <textarea class="form-control form-control-sm settings-list" data-field="ComponentsText" rows="5" placeholder="Bileşenler, her satıra bir" aria-label="Bileşenler"></textarea>
         </div>
     </div>
 </template>
@@ -252,12 +255,29 @@
             // Sunucunun listeyi doğru okuması için alan adlarını sırayla yeniden numaralandır.
             document.getElementById('settingsForm').addEventListener('submit', function () {
                 list.querySelectorAll('.product-row').forEach(function (row, i) {
-                    var input = row.querySelector('input');
-                    var area = row.querySelector('textarea');
-                    input.name = 'Products[' + i + '].Name';
-                    area.name = 'Products[' + i + '].ComponentsText';
+                    row.querySelector('input').name = 'Products[' + i + '].Name';
+                    row.querySelector('textarea').name = 'Products[' + i + '].ComponentsText';
                 });
             });
+
+            // Üye listesi: işaret değişince satırı soluklaştır, sayacı güncelle, ada göre süz.
+            var members = document.querySelectorAll('.member-row');
+            var counter = document.querySelector('[data-included-count]');
+            members.forEach(function (row) {
+                row.querySelector('input').addEventListener('change', function (e) {
+                    row.classList.toggle('is-off', !e.target.checked);
+                    if (counter) counter.textContent = document.querySelectorAll('.member-row input:checked').length;
+                });
+            });
+            var filter = document.querySelector('[data-member-filter]');
+            if (filter) {
+                filter.addEventListener('input', function () {
+                    var q = filter.value.toLocaleLowerCase('tr-TR');
+                    members.forEach(function (row) {
+                        row.hidden = q && row.dataset.member.toLocaleLowerCase('tr-TR').indexOf(q) < 0;
+                    });
+                });
+            }
         })();
     </script>
 }

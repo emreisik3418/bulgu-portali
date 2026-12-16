@@ -98,7 +98,7 @@
                 }
                 @if (currentAssignee is not null && !assigneeOptions.Any(u => u.Is(currentAssignee.UserName)))
                 {
-                    <option value="@currentAssignee.UserName">@currentAssignee.DisplayName (grupta değil)</option>
+                    <option value="@currentAssignee.UserName">@currentAssignee.DisplayName (sorumlu listesinde değil)</option>
                 }
             </select>
             <div class="form-text">@assigneeGroup grubunun üyeleri listeleniyor.</div>

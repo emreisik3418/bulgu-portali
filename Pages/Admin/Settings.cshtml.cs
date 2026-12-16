@@ -41,6 +41,20 @@ public class SettingsModel(
 
     /// <summary>Sorumlu grubunun şu anki üyeleri (önizleme).</summary>
     public IReadOnlyList<UserRef> GroupMembers { get; private set; } = [];
+
+    /// <summary>Üye listesinde işaretli bırakılan (sorumlu olarak seçilebilecek) kullanıcılar.</summary>
+    [BindProperty] public List<string> IncludedMembers { get; set; } = new();
+
+    /// <summary>Üye listesi hangi grup için gösterildi; grup değiştiyse işaretler yok sayılır.</summary>
+    [BindProperty] public string? MembersShownForGroup { get; set; }
+
+    public bool IsExcluded(UserRef u)
+    {
+        // Hatalı kayıt sonrası sayfa yeniden gösterilirken kullanıcının işaretleri korunur.
+        if (HttpMethods.IsPost(Request.Method) && MembersShownForGroup is not null)
+            return !IncludedMembers.Contains(u.UserName, StringComparer.OrdinalIgnoreCase);
+        return Current.ExcludedAssignees.Contains(u.UserName, StringComparer.OrdinalIgnoreCase);
+    }
     [BindProperty] public List<ProductForm> Products { get; set; } = new();
 
     public LookupSettings Current => store.Current;
@@ -162,6 +176,24 @@ public class SettingsModel(
             if (GroupMembers.Count == 0)
                 ModelState.AddModelError(nameof(AssigneeGroup),
                     $"'{settings.AssigneeGroup}' grubu AD'de bulunamadı veya aktif üyesi yok. Grup adını DOMAIN\\GrupAdı biçiminde kontrol edin ya da alanı boş bırakın.");
+
+            // İşaretler yalnızca bu grubun üye listesi sayfada gösterilmişse dikkate alınır.
+            var listed = string.Equals(MembersShownForGroup?.Trim(), settings.AssigneeGroup, StringComparison.OrdinalIgnoreCase);
+            var sameAsSaved = string.Equals(store.Current.AssigneeGroup, settings.AssigneeGroup, StringComparison.OrdinalIgnoreCase);
+            if (listed && GroupMembers.Count > 0)
+            {
+                // İşareti kaldırılan üyeler listeden çıkarılır; gruptan ayrılmış eski kayıtlar temizlenir.
+                settings.ExcludedAssignees = GroupMembers
+                    .Where(m => !IncludedMembers.Contains(m.UserName, StringComparer.OrdinalIgnoreCase))
+                    .Select(m => m.UserName).ToList();
+                if (settings.ExcludedAssignees.Count == GroupMembers.Count)
+                    ModelState.AddModelError(nameof(IncludedMembers), "Sorumlu listesinde en az bir kişi kalmalı.");
+            }
+            else if (sameAsSaved)
+            {
+                settings.ExcludedAssignees = store.Current.ExcludedAssignees.ToList(); // liste gösterilemedi: mevcut seçim korunur
+            }
+            // grup değiştiyse liste sıfırlanır (yeni grubun herkesi seçilebilir)
         }
 
         // Adı ve bileşeni boş olan satırlar silinmiş kabul edilir.

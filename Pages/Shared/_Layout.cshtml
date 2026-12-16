@@ -1,72 +1,94 @@
-﻿@inject BulguPortal.Services.Users.IUserDirectory UserDirectory
+@inject BulguPortal.Services.Users.IUserDirectory UserDirectory
 @{
     var me = User.Identity?.IsAuthenticated == true ? UserDirectory.FromPrincipal(User) : null;
+    var page = ViewContext.RouteData.Values["page"]?.ToString() ?? "";
+    string Active(string prefix) => page == prefix || (prefix != "/Index" && page.StartsWith(prefix)) ? "active" : "";
+    var role = User.IsAdmin() ? "Admin" : User.IsDenetci() ? "Denetçi" : "Kullanıcı";
 }
 <!DOCTYPE html>
 <html lang="tr">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - Bulgu Portalı</title>
+    <meta name="theme-color" content="#1c3530" />
+    <title>@ViewData["Title"] – Bulgu Portalı</title>
+    <link rel="preload" href="~/lib/onest/onest-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
 </head>
 <body>
-    <nav class="navbar navbar-expand-md navbar-dark bg-portal mb-4">
-        <div class="container-fluid px-4">
-            <a class="navbar-brand fw-semibold" asp-page="/Index">Bulgu Portalı</a>
-            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav"
-                    aria-controls="mainNav" aria-expanded="false" aria-label="Menü">
-                <span class="navbar-toggler-icon"></span>
-            </button>
-            <div class="collapse navbar-collapse" id="mainNav">
-                <ul class="navbar-nav me-auto">
-                    <li class="nav-item"><a class="nav-link" asp-page="/Index">Ana Sayfa</a></li>
-                    <li class="nav-item"><a class="nav-link" asp-page="/Findings/Index">Bulgular</a></li>
-                    @if (User.IsDenetci())
-                    {
-                        <li class="nav-item"><a class="nav-link" asp-page="/Findings/Create">Yeni Bulgu</a></li>
-                    }
-                    @if (User.IsAdmin())
-                    {
-                        <li class="nav-item"><a class="nav-link" asp-page="/Admin/Settings">Ayarlar</a></li>
-                    }
-                </ul>
-                @if (me is not null)
-                {
-                    <div class="d-flex align-items-center gap-2">
-                        <span class="navbar-text small text-white"
-                              title="@User.GetUserName() · Roller: @(User.IsAdmin() ? "Admin" : User.IsDenetci() ? "Denetçi" : "Standart kullanıcı")">
-                            @me.DisplayName
-                            @if (User.IsAdmin())
-                            {
-                                <span class="badge bg-light text-dark ms-1">Admin</span>
-                            }
-                            else if (User.IsDenetci())
-                            {
-                                <span class="badge bg-light text-dark ms-1">Denetçi</span>
-                            }
-                        </span>
-                        <form method="post" asp-page="/Account/Logout" class="d-inline">
-                            <button type="submit" class="btn btn-sm btn-outline-light">Çıkış</button>
-                        </form>
-                    </div>
-                }
-            </div>
-        </div>
-    </nav>
+    <div class="mobile-bar">
+        <a class="brand" asp-page="/Index"><partial name="_BrandMark" /><span class="brand-name">Bulgu Portalı</span></a>
+        <button type="button" aria-controls="sidebar" aria-expanded="false" data-sidebar-toggle>Menü</button>
+    </div>
 
-    <main class="container-fluid px-4 pb-5">
-        @if (TempData["Message"] is string message)
-        {
-            <div class="alert alert-success">@message</div>
-        }
-        @if (TempData["Error"] is string error)
-        {
-            <div class="alert alert-danger">@error</div>
-        }
-        @RenderBody()
-    </main>
+    <div class="app">
+        <aside class="sidebar" id="sidebar">
+            <a class="brand" asp-page="/Index">
+                <partial name="_BrandMark" />
+                <span class="brand-name">Bulgu Portalı<small>Bulgu takip ve kapanış</small></span>
+            </a>
+
+            <ul class="side-nav">
+                <li>
+                    <a class="@Active("/Index")" asp-page="/Index">
+                        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="4" cy="10" r="2" /><circle cx="10" cy="10" r="2" /><circle cx="16" cy="10" r="2" /><path d="M6 10h2M12 10h2" /></svg>
+                        Genel bakış
+                    </a>
+                </li>
+                <li>
+                    <a class="@Active("/Findings/Index")@Active("/Findings/Details")@Active("/Findings/Edit")" asp-page="/Findings/Index">
+                        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M7 5h10M7 10h10M7 15h10" /><circle cx="3.5" cy="5" r=".9" fill="currentColor" /><circle cx="3.5" cy="10" r=".9" fill="currentColor" /><circle cx="3.5" cy="15" r=".9" fill="currentColor" /></svg>
+                        Bulgular
+                    </a>
+                </li>
+                @if (User.IsDenetci())
+                {
+                    <li>
+                        <a class="@Active("/Findings/Create")" asp-page="/Findings/Create">
+                            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><rect x="3" y="3" width="14" height="14" rx="4" /><path d="M10 7v6M7 10h6" /></svg>
+                            Yeni bulgu
+                        </a>
+                    </li>
+                }
+                @if (User.IsAdmin())
+                {
+                    <li class="nav-gap" aria-hidden="true"></li>
+                    <li>
+                        <a class="@Active("/Admin")" asp-page="/Admin/Settings">
+                            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 6h8M15 6h1M4 14h2M9 14h7" /><circle cx="13.5" cy="6" r="1.8" /><circle cx="7.5" cy="14" r="1.8" /></svg>
+                            Ayarlar
+                        </a>
+                    </li>
+                }
+            </ul>
+
+            @if (me is not null)
+            {
+                <div class="side-user" title="@User.GetUserName()">
+                    <div class="who">@me.DisplayName</div>
+                    <div class="role">@role</div>
+                    <form method="post" asp-page="/Account/Logout">
+                        <button type="submit" class="btn-logout">Çıkış yap</button>
+                    </form>
+                </div>
+            }
+        </aside>
+
+        <main class="content">
+            <div class="content-inner">
+                @if (TempData["Message"] is string message)
+                {
+                    <div class="alert alert-success flash" role="status">@message</div>
+                }
+                @if (TempData["Error"] is string error)
+                {
+                    <div class="alert alert-danger flash" role="alert">@error</div>
+                }
+                @RenderBody()
+            </div>
+        </main>
+    </div>
 
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>

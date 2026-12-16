@@ -5,43 +5,65 @@
     Layout = "_AuthLayout";
 }
 
-<div class="login-card card">
-    <div class="card-body p-4">
-        <div class="text-center mb-4">
-            <div class="login-logo">BP</div>
-            <h1 class="h4 mb-1">Bulgu Portalı</h1>
-            <div class="text-muted small">Şirket (Active Directory) hesabınızla giriş yapın</div>
-        </div>
-
-        @if (TempData["Message"] is string message)
-        {
-            <div class="alert alert-success py-2 small">@message</div>
-        }
-        @if (Model.Error is not null)
-        {
-            <div class="alert alert-danger py-2 small">@Model.Error</div>
-        }
-
-        <a class="btn btn-primary w-100 mb-3" asp-page-handler="Windows" asp-route-returnUrl="@Model.ReturnUrl">
-            Windows oturumumla giriş yap
+<div class="auth">
+    <aside class="auth-aside">
+        <a class="brand" href="#" tabindex="-1">
+            <partial name="_BrandMark" />
+            <span class="brand-name">Bulgu Portalı</span>
         </a>
 
-        <div class="login-divider"><span>veya kullanıcı adı ve şifre ile</span></div>
-
-        <form method="post" asp-route-returnUrl="@Model.ReturnUrl">
-            <div class="mb-3">
-                <label class="form-label" for="UserName">Kullanıcı adı</label>
-                <input class="form-control" asp-for="UserName" placeholder="ad.soyad" autocomplete="username" autofocus />
-            </div>
-            <div class="mb-3">
-                <label class="form-label" for="Password">Şifre</label>
-                <input class="form-control" asp-for="Password" type="password" autocomplete="current-password" />
-            </div>
-            <button type="submit" class="btn btn-outline-primary w-100">Giriş yap</button>
-        </form>
-
-        <div class="text-muted small mt-3 text-center">
-            Bilgisayarınıza girdiğiniz kullanıcı adı ve şifreyi kullanın.
+        <div>
+            <h2>Her bulgu, açıldığı andan kapanana kadar görünür.</h2>
+            <p>Çalışma grubu bulguyu açar, sorumlusu aksiyon alır, birlikte doğrulanıp kapatılır.</p>
+            <ol class="rail animate" style="--steps:5" aria-hidden="true">
+                @{
+                    var steps = new[] { ("acik", "Açık"), ("plan", "Aksiyon planı"), ("cozum", "Çözümde"), ("dogrulama", "Doğrulamada"), ("kapandi", "Kapandı") };
+                    for (var i = 0; i < steps.Length; i++)
+                    {
+                        <li class="rail-step is-done" data-st="@steps[i].Item1" style="--i:@i">
+                            <div><span class="rail-dot"></span><span class="rail-name">@steps[i].Item2</span></div>
+                        </li>
+                    }
+                }
+            </ol>
         </div>
-    </div>
+
+        <div class="foot">Şirket içi kullanım içindir.</div>
+    </aside>
+
+    <main class="auth-main">
+        <div class="login-box">
+            <h1>Giriş yapın</h1>
+            <p class="lede">Şirket (Active Directory) hesabınızı kullanın.</p>
+
+            @if (TempData["Message"] is string message)
+            {
+                <div class="alert alert-success small" role="status">@message</div>
+            }
+            @if (Model.Error is not null)
+            {
+                <div class="alert alert-danger small" role="alert">@Model.Error</div>
+            }
+
+            <a class="btn btn-primary btn-windows w-100" asp-page-handler="Windows" asp-route-returnUrl="@Model.ReturnUrl">
+                <svg viewBox="0 0 16 16" aria-hidden="true" fill="currentColor"><path d="M0 2.2 6.5 1.3v6.3H0zM7.3 1.2 16 0v7.6H7.3zM0 8.4h6.5v6.3L0 13.8zM7.3 8.4H16V16l-8.7-1.2z" /></svg>
+                Windows oturumumla giriş yap
+            </a>
+
+            <div class="login-divider">ya da kullanıcı adı ve şifreyle</div>
+
+            <form method="post" asp-route-returnUrl="@Model.ReturnUrl">
+                <div class="mb-3">
+                    <label class="form-label" for="UserName">Kullanıcı adı</label>
+                    <input class="form-control" asp-for="UserName" placeholder="sicil veya ad.soyad" autocomplete="username" autofocus />
+                </div>
+                <div class="mb-4">
+                    <label class="form-label" for="Password">Şifre</label>
+                    <input class="form-control" asp-for="Password" type="password" autocomplete="current-password" />
+                    <div class="form-text">Bilgisayarınıza girerken kullandığınız şifre.</div>
+                </div>
+                <button type="submit" class="btn btn-outline-primary w-100">Giriş yap</button>
+            </form>
+        </div>
+    </main>
 </div>

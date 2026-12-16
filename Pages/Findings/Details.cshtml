@@ -3,37 +3,63 @@
 @{
     var f = Model.Finding;
     ViewData["Title"] = f.Id;
+
+    static string Initials(UserRef u)
+    {
+        var parts = (string.IsNullOrWhiteSpace(u.DisplayName) ? u.UserName : u.DisplayName)
+            .Split(new[] { ' ', '\\', '.' }, StringSplitOptions.RemoveEmptyEntries);
+        return string.Concat(parts.TakeLast(2).Select(p => char.ToUpper(p[0], new System.Globalization.CultureInfo("tr-TR"))));
+    }
 }
 
 <link rel="stylesheet" href="~/lib/quill/quill.snow.css" />
 
-<div class="d-flex flex-wrap gap-2 justify-content-between align-items-start mb-3">
-    <div>
-        <div class="text-muted small">
-            @f.Id · @(f.IssueType ?? "-") · @(f.Product ?? "-")@(string.IsNullOrEmpty(f.Component) ? "" : " / " + f.Component)
+<div class="finding-head">
+    <div class="d-flex flex-wrap gap-3 justify-content-between align-items-start">
+        <div>
+            <div class="meta">
+                <span class="finding-id num">@f.Id</span>
+                @if (!string.IsNullOrEmpty(f.IssueType)) { <span class="chip">@f.IssueType</span> }
+                @if (!string.IsNullOrEmpty(f.Product))
+                {
+                    <span class="chip">@f.Product@(string.IsNullOrEmpty(f.Component) ? "" : " / " + f.Component)</span>
+                }
+                @if (!string.IsNullOrEmpty(f.Platform)) { <span class="chip">@f.Platform</span> }
+            </div>
+            <h1>@f.Title</h1>
+            <div class="badges">
+                <partial name="_StatusBadge" model="f.Status" />
+                @if (!string.IsNullOrEmpty(f.Priority))
+                {
+                    <span class="badge prio">Öncelik: @f.Priority</span>
+                }
+                <span class="badge risk @f.Risk.CssClass()">Risk: @f.Risk.ToDisplay()</span>
+            </div>
         </div>
-        <h1 class="h4 mb-1">@f.Title</h1>
-        <partial name="_StatusBadge" model="f.Status" />
-        @if (!string.IsNullOrEmpty(f.Priority))
-        {
-            <span class="badge prio">Öncelik: @f.Priority</span>
-        }
-        <span class="badge risk @f.Risk.CssClass()">Risk: @f.Risk.ToDisplay()</span>
+        <div class="d-flex gap-2">
+            @if (Model.CanEdit)
+            {
+                <a class="btn btn-outline-primary" asp-page="Edit" asp-route-id="@f.Id">Düzenle</a>
+            }
+            <a class="btn btn-outline-secondary" asp-page="Index">Listeye dön</a>
+        </div>
     </div>
-    <div class="d-flex gap-2">
-        @if (Model.CanEdit)
+</div>
+
+<div class="card mb-4">
+    <div class="card-body py-3">
+        <partial name="_StageRail" model="new StageRailModel { Current = f.Status }" />
+        @if (f.Status == FindingStatus.Iptal)
         {
-            <a class="btn btn-outline-primary btn-sm" asp-page="Edit" asp-route-id="@f.Id">Düzenle</a>
+            <p class="text-muted small mb-0 mt-2">Bu bulgu iptal edildi.</p>
         }
-        <a class="btn btn-outline-secondary btn-sm" asp-page="Index">Listeye dön</a>
     </div>
 </div>
 
 <div class="row g-4">
-    <!-- Sol: içerik -->
-    <div class="col-lg-8">
+    <div class="col-xl-8">
         <div class="card mb-4">
-            <div class="card-header fw-semibold">Bulgu açıklaması</div>
+            <div class="card-header">Açıklama</div>
             <div class="card-body">
                 <div class="ql-snow rich-view"><div class="ql-editor">@Html.Raw(Model.DescriptionHtml)</div></div>
             </div>
@@ -42,17 +68,17 @@
         @if (!string.IsNullOrWhiteSpace(f.ActionPlan))
         {
             <div class="card mb-4">
-                <div class="card-header fw-semibold">Aksiyon planı</div>
+                <div class="card-header">Aksiyon planı</div>
                 <div class="card-body pre-wrap">@f.ActionPlan</div>
             </div>
         }
 
         <div class="card mb-4" id="gorseller">
-            <div class="card-header fw-semibold">Ek görseller / kanıtlar (@Model.GalleryImages.Count())</div>
+            <div class="card-header">Ek görseller ve kanıtlar<span class="count">@Model.GalleryImages.Count()</span></div>
             <div class="card-body">
                 @if (!Model.GalleryImages.Any())
                 {
-                    <p class="text-muted">Ek görsel yok. Açıklamadaki görseller yukarıda gösterilir.</p>
+                    <p class="empty pt-0">Açıklamadaki görseller dışında ek görsel yok.</p>
                 }
                 else
                 {
@@ -64,12 +90,12 @@
                                 <a href="@url" target="_blank" rel="noopener"><img src="@url" alt="@a.OriginalName" loading="lazy" /></a>
                                 <figcaption>
                                     <span class="d-block text-truncate" title="@a.OriginalName">@a.OriginalName</span>
-                                    <span class="text-muted">@a.UploadedBy · @a.UploadedAt.ToString("dd.MM.yyyy HH:mm")</span>
+                                    <span class="text-muted d-block">@a.UploadedBy, @a.UploadedAt.ToString("dd.MM.yyyy HH:mm")</span>
                                     @if (Model.CanDeleteImage(a))
                                     {
                                         <form method="post" asp-page-handler="DeleteImage" asp-route-id="@f.Id" asp-route-attachmentId="@a.Id"
                                               onsubmit="return confirm('Görsel silinsin mi?');" class="d-inline">
-                                            <button class="btn btn-link btn-sm text-danger p-0">Sil</button>
+                                            <button class="btn btn-link btn-sm text-danger p-0">Görseli sil</button>
                                         </form>
                                     }
                                 </figcaption>
@@ -81,86 +107,59 @@
                 @if (Model.CanUpload)
                 {
                     <form method="post" enctype="multipart/form-data" asp-page-handler="Upload" asp-route-id="@f.Id" class="mt-3 d-flex flex-wrap gap-2 align-items-center">
-                        <input class="form-control form-control-sm w-auto flex-grow-1" type="file" name="Images" multiple accept=".jpg,.jpeg,.png,.gif,.webp" />
+                        <input class="form-control form-control-sm w-auto flex-grow-1" type="file" name="Images" multiple accept=".jpg,.jpeg,.png,.gif,.webp" aria-label="Görsel seç" />
                         <button class="btn btn-outline-primary btn-sm">Görsel yükle</button>
-                        <div class="form-text w-100">Dosya başına en fazla @Model.Storage.MaxFileSizeMb MB.</div>
+                        <div class="form-text w-100">JPG, PNG, GIF veya WEBP; dosya başına en fazla @Model.Storage.MaxFileSizeMb MB.</div>
                     </form>
                 }
             </div>
         </div>
 
         <div class="card" id="yorumlar">
-            <div class="card-header fw-semibold">Yorumlar (@f.Comments.Count)</div>
+            <div class="card-header">Yorumlar<span class="count">@f.Comments.Count</span></div>
             <div class="card-body">
                 @foreach (var c in f.Comments.OrderBy(c => c.CreatedAt))
                 {
                     <div class="comment">
-                        <div class="small"><b>@c.Author</b> <span class="text-muted">@c.CreatedAt.ToString("dd.MM.yyyy HH:mm")</span></div>
-                        <div class="pre-wrap">@c.Text</div>
+                        <span class="avatar" aria-hidden="true">@Initials(c.Author)</span>
+                        <div>
+                            <div><span class="who">@c.Author</span><span class="when num">@c.CreatedAt.ToString("dd.MM.yyyy HH:mm")</span></div>
+                            <div class="pre-wrap">@c.Text</div>
+                        </div>
                     </div>
                 }
-                <form method="post" asp-page-handler="Comment" asp-route-id="@f.Id" class="mt-3">
-                    <textarea class="form-control mb-2" name="CommentText" rows="3" maxlength="2000" placeholder="Yorum yazın…" required></textarea>
+                <form method="post" asp-page-handler="Comment" asp-route-id="@f.Id" class="@(f.Comments.Count > 0 ? "mt-3" : "")">
+                    <label class="visually-hidden" for="CommentText">Yorum</label>
+                    <textarea class="form-control mb-2" id="CommentText" name="CommentText" rows="3" maxlength="2000" placeholder="Yorumunuzu yazın" required></textarea>
                     <button class="btn btn-primary btn-sm">Yorum ekle</button>
                 </form>
             </div>
         </div>
     </div>
 
-    <!-- Sağ: bilgiler, işlemler, geçmiş -->
-    <div class="col-lg-4">
-        <div class="card mb-4">
-            <div class="card-body">
-                <dl class="info-list mb-0">
-                    <dt>Tip</dt>
-                    <dd>@(f.IssueType ?? "-")</dd>
-                    <dt>Ürün / Bileşen</dt>
-                    <dd>@(f.Product ?? "-")@(string.IsNullOrEmpty(f.Component) ? "" : " / " + f.Component)</dd>
-                    <dt>Platform</dt>
-                    <dd>@(f.Platform ?? "-")</dd>
-                    <dt>Öncelik</dt>
-                    <dd>@(f.Priority ?? "-")</dd>
-                    <dt>Birim</dt>
-                    <dd>@(string.IsNullOrEmpty(f.Unit) ? "-" : f.Unit)</dd>
-                    <dt>Sorumlu</dt>
-                    <dd>@(f.Assignee?.ToString() ?? "-") @if (!string.IsNullOrEmpty(f.Assignee?.Email)) { <br /><span class="small text-muted">@f.Assignee.Email</span> }</dd>
-                    <dt>Açan</dt>
-                    <dd>@f.CreatedBy</dd>
-                    <dt>Açılış</dt>
-                    <dd>@f.CreatedAt.ToString("dd.MM.yyyy HH:mm") <span class="text-muted small">(@f.AgeDays(DateTime.Now) gün@(f.IsFinished ? " açık kaldı" : ""))</span></dd>
-                    @if (f.ClosedAt is { } closed)
-                    {
-                        <dt>@(f.Status == FindingStatus.Iptal ? "İptal" : "Kapanış")</dt>
-                        <dd>@closed.ToString("dd.MM.yyyy HH:mm")</dd>
-                    }
-                    <dt>Son güncelleme</dt>
-                    <dd>@f.UpdatedAt.ToString("dd.MM.yyyy HH:mm")</dd>
-                </dl>
-            </div>
-        </div>
-
+    <div class="col-xl-4">
         @if (Model.Actions.Count > 0)
         {
             <div class="card mb-4">
-                <div class="card-header fw-semibold">İşlemler</div>
+                <div class="card-header">Sıradaki adım</div>
                 <div class="card-body d-grid gap-2">
                     @foreach (var a in Model.Actions)
                     {
                         <details class="action-box">
-                            <summary class="btn btn-sm @a.ButtonClass w-100 text-start">@a.Label</summary>
+                            <summary class="btn @a.ButtonClass">@a.Label</summary>
                             <form method="post" asp-page-handler="Action" asp-route-id="@f.Id" class="pt-2">
                                 <input type="hidden" name="Version" value="@f.Version" />
                                 <input type="hidden" name="Wf.Action" value="@a.Action" />
 
                                 @if (a.RequiresActionPlan)
                                 {
-                                    <label class="form-label small mb-1">Aksiyon planı</label>
+                                    <label class="form-label small">Aksiyon planı</label>
                                     <textarea class="form-control form-control-sm mb-2" name="Wf.ActionPlan" rows="4" required>@f.ActionPlan</textarea>
                                 }
-                                <label class="form-label small mb-1">@(a.NotePrompt ?? "Açıklama") @(a.RequiresNote ? "" : "(isteğe bağlı)")</label>
+                                <label class="form-label small">@(a.NotePrompt ?? "Açıklama")@(a.RequiresNote ? "" : " (isteğe bağlı)")</label>
                                 <textarea class="form-control form-control-sm mb-2" name="Wf.Note" rows="2" required="@a.RequiresNote"></textarea>
 
-                                <button class="btn btn-sm @a.ButtonClass">Onayla</button>
+                                <button class="btn btn-sm @a.ButtonClass">@a.Label</button>
                             </form>
                         </details>
                     }
@@ -168,18 +167,55 @@
             </div>
         }
 
+        <div class="card mb-4">
+            <div class="card-body">
+                <dl class="info-list">
+                    <dt>Sorumlu</dt>
+                    <dd>
+                        @(f.Assignee?.ToString() ?? "–")
+                        @if (!string.IsNullOrEmpty(f.Assignee?.Email))
+                        {
+                            <span class="d-block small text-muted">@f.Assignee.Email</span>
+                        }
+                    </dd>
+                    <dt>Birim</dt>
+                    <dd>@(string.IsNullOrEmpty(f.Unit) ? "–" : f.Unit)</dd>
+                    <dt>Açan</dt>
+                    <dd>@f.CreatedBy</dd>
+                    <dt>Açılış</dt>
+                    <dd class="num">
+                        @f.CreatedAt.ToString("dd.MM.yyyy HH:mm")
+                        <span class="d-block small text-muted">@f.AgeDays(DateTime.Now) gün@(f.IsFinished ? " açık kaldı" : "dür açık")</span>
+                    </dd>
+                    @if (f.ClosedAt is { } closed)
+                    {
+                        <dt>@(f.Status == FindingStatus.Iptal ? "İptal" : "Kapanış")</dt>
+                        <dd class="num">@closed.ToString("dd.MM.yyyy HH:mm")</dd>
+                    }
+                    <dt>Güncelleme</dt>
+                    <dd class="num">@f.UpdatedAt.ToString("dd.MM.yyyy HH:mm")</dd>
+                </dl>
+            </div>
+        </div>
+
         <div class="card">
-            <div class="card-header fw-semibold">Aşama geçmişi</div>
+            <div class="card-header">Geçmiş</div>
             <div class="card-body">
                 <ol class="timeline">
                     @foreach (var h in f.History.OrderByDescending(h => h.At))
                     {
                         <li>
-                            <div class="small text-muted">@h.At.ToString("dd.MM.yyyy HH:mm") · @h.By</div>
-                            <div><b>@h.Action</b> @if (h.From != h.To) { <span class="text-muted">→ @h.To.ToDisplay()</span> }</div>
+                            <div class="fw-semibold">@h.Action</div>
+                            <div class="small text-muted">
+                                @h.By, <span class="num">@h.At.ToString("dd.MM.yyyy HH:mm")</span>
+                                @if (h.From != h.To)
+                                {
+                                    <span>– aşama: @h.To.ToDisplay()</span>
+                                }
+                            </div>
                             @if (!string.IsNullOrWhiteSpace(h.Note))
                             {
-                                <div class="small pre-wrap">@h.Note</div>
+                                <div class="small pre-wrap mt-1">@h.Note</div>
                             }
                         </li>
                     }

@@ -1,0 +1,46 @@
+@model StageRailModel
+@{
+    var progress = Model.Counts is null;
+    var cancelled = progress && Model.Current == FindingStatus.Iptal;
+    var currentIndex = progress && Model.Current is { } c
+        ? Array.FindIndex(StageRailModel.Stages, s => s.Status == c)
+        : -1;
+    var cls = "rail" + (progress ? " is-progress" : "") + (cancelled ? " is-cancelled" : "") + (Model.Animate ? " animate" : "");
+}
+<ol class="@cls" style="--steps:@StageRailModel.Stages.Length" aria-label="Bulgu aşamaları">
+    @for (var i = 0; i < StageRailModel.Stages.Length; i++)
+    {
+        var (status, key, name) = StageRailModel.Stages[i];
+        var count = Model.Counts?.GetValueOrDefault(status) ?? 0;
+        var state = progress
+            ? (i < currentIndex || (Model.Current == FindingStatus.Kapandi && i <= currentIndex) ? "is-done" : i == currentIndex ? "is-current" : "is-todo")
+            : (count > 0 ? "has-items" : "is-empty");
+        if (progress && Model.Current == FindingStatus.Kapandi && i == currentIndex) state = "is-current is-done";
+
+        <li class="rail-step @state" data-st="@key" style="--i:@i" @(progress && i == currentIndex ? "aria-current=step" : "")>
+            @if (!progress && Model.Links)
+            {
+                <a asp-page="/Findings/Index" asp-route-status="@status">
+                    <span class="rail-dot"></span>
+                    <span class="rail-count">@count</span>
+                    <span class="rail-name">@name</span>
+                    @if (Model.CountNote(status) is { } note)
+                    {
+                        <span class="rail-note">@note</span>
+                    }
+                </a>
+            }
+            else
+            {
+                <div>
+                    <span class="rail-dot"></span>
+                    @if (!progress)
+                    {
+                        <span class="rail-count">@count</span>
+                    }
+                    <span class="rail-name">@name</span>
+                </div>
+            }
+        </li>
+    }
+</ol>

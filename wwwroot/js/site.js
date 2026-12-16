@@ -31,3 +31,21 @@ document.querySelectorAll('input[data-user-search]').forEach(function (input) {
 document.querySelectorAll('.rich-view img').forEach(function (img) {
     img.addEventListener('click', function () { window.open(img.src, '_blank'); });
 });
+
+// Mobilde sol menüyü aç/kapat
+(function () {
+    var btn = document.querySelector('[data-sidebar-toggle]');
+    var bar = document.getElementById('sidebar');
+    if (!btn || !bar) return;
+    btn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var open = bar.classList.toggle('show');
+        btn.setAttribute('aria-expanded', open);
+    });
+    document.addEventListener('click', function (e) {
+        if (bar.classList.contains('show') && !bar.contains(e.target)) {
+            bar.classList.remove('show');
+            btn.setAttribute('aria-expanded', 'false');
+        }
+    });
+})();

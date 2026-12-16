@@ -1,46 +1,66 @@
 @model IEnumerable<Finding>
+@{
+    // Dar alanlarda (ana sayfa yan yana listeler) yalnızca temel sütunlar gösterilir.
+    var compact = ViewData["Compact"] is true;
+
+    static string Meta(Finding f) => string.Join(", ", new[]
+    {
+        f.IssueType,
+        string.IsNullOrEmpty(f.Component) ? f.Product : $"{f.Product} / {f.Component}",
+        f.Platform
+    }.Where(s => !string.IsNullOrWhiteSpace(s)));
+}
 @if (!Model.Any())
 {
-    <p class="text-muted mb-0">Kayıt yok.</p>
+    <p class="empty">Bu listede bulgu yok.</p>
 }
 else
 {
     <div class="table-responsive">
-        <table class="table table-sm table-hover align-middle mb-0 finding-table">
+        <table class="table finding-table align-middle @(compact ? "is-compact" : "")">
             <thead>
                 <tr>
                     <th>No</th>
-                    <th>Başlık</th>
-                    <th>Tip</th>
-                    <th>Ürün / Bileşen</th>
-                    <th>Platform</th>
-                    <th>Öncelik</th>
-                    <th>Risk</th>
+                    <th>Bulgu</th>
+                    @if (!compact)
+                    {
+                        <th>Öncelik</th>
+                        <th>Risk</th>
+                    }
                     <th>Aşama</th>
                     <th>Sorumlu</th>
-                    <th>Açılış</th>
+                    @if (!compact)
+                    {
+                        <th>Açılış</th>
+                    }
                 </tr>
             </thead>
             <tbody>
                 @foreach (var f in Model)
                 {
                     <tr>
-                        <td class="text-nowrap"><a asp-page="/Findings/Details" asp-route-id="@f.Id">@f.Id</a></td>
-                        <td><a class="text-reset" asp-page="/Findings/Details" asp-route-id="@f.Id">@f.Title</a></td>
-                        <td class="text-nowrap">@f.IssueType</td>
-                        <td>@f.Product@(string.IsNullOrEmpty(f.Component) ? "" : " / " + f.Component)</td>
-                        <td class="text-nowrap">@f.Platform</td>
-                        <td class="text-nowrap">@f.Priority</td>
-                        <td><span class="badge risk @f.Risk.CssClass()">@f.Risk.ToDisplay()</span></td>
-                        <td><partial name="_StatusBadge" model="f.Status" /></td>
-                        <td>@(f.Assignee?.ToString() ?? "-")</td>
-                        <td class="text-nowrap">
-                            @f.CreatedAt.ToString("dd.MM.yyyy")
-                            @if (f.IsActive)
-                            {
-                                <span class="text-muted small">(@f.AgeDays(DateTime.Now) gün)</span>
-                            }
+                        <td class="finding-id text-nowrap"><a asp-page="/Findings/Details" asp-route-id="@f.Id">@f.Id</a></td>
+                        <td class="title-cell">
+                            <a asp-page="/Findings/Details" asp-route-id="@f.Id">@f.Title</a>
+                            <span class="meta">@Meta(f)</span>
                         </td>
+                        @if (!compact)
+                        {
+                            <td class="text-nowrap">@f.Priority</td>
+                            <td><span class="badge risk @f.Risk.CssClass()">@f.Risk.ToDisplay()</span></td>
+                        }
+                        <td class="text-nowrap"><partial name="_StatusBadge" model="f.Status" /></td>
+                        <td class="text-nowrap">@(f.Assignee?.ToString() ?? "–")</td>
+                        @if (!compact)
+                        {
+                            <td class="text-nowrap num">
+                                @f.CreatedAt.ToString("dd.MM.yyyy")
+                                @if (f.IsActive)
+                                {
+                                    <span class="age d-block">@f.AgeDays(DateTime.Now) gündür açık</span>
+                                }
+                            </td>
+                        }
                     </tr>
                 }
             </tbody>

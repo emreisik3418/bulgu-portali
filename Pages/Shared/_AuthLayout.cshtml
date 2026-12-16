@@ -3,13 +3,13 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - Bulgu Portalı</title>
+    <meta name="theme-color" content="#1c3530" />
+    <title>@ViewData["Title"] – Bulgu Portalı</title>
+    <link rel="preload" href="~/lib/onest/onest-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
 </head>
 <body class="auth-body">
-    <main class="auth-main">
-        @RenderBody()
-    </main>
+    @RenderBody()
 </body>
 </html>

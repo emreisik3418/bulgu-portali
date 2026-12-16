@@ -1,61 +1,56 @@
 @page
 @model IndexModel
 @{
-    ViewData["Title"] = "Ana Sayfa";
+    ViewData["Title"] = "Genel bakış";
 }
 
-<div class="row g-3 mb-4">
-    <div class="col-6 col-lg">
-        <a class="stat-card" asp-page="/Findings/Index">
-            <div class="stat-value">@Model.ActiveCount</div>
-            <div class="stat-label">Açık bulgu</div>
-        </a>
+<div class="page-head">
+    <div>
+        <h1>Genel bakış</h1>
+        <p class="lede">Bulgular hangi aşamada, kimde ne bekliyor.</p>
     </div>
-    <div class="col-6 col-lg">
-        <a class="stat-card stat-warning" asp-page="/Findings/Index" asp-route-mine="true">
-            <div class="stat-value">@Model.AssignedToMeCount</div>
-            <div class="stat-label">Bana atanan</div>
-        </a>
-    </div>
-    <div class="col-6 col-lg">
-        <a class="stat-card" asp-page="/Findings/Index" asp-route-status="@FindingStatus.Dogrulamada">
-            <div class="stat-value">@Model.WaitingVerificationCount</div>
-            <div class="stat-label">Doğrulama bekleyen</div>
-        </a>
-    </div>
-    <div class="col-6 col-lg">
-        <div class="stat-card">
-            <div class="stat-value">@Model.OpenedThisMonthCount</div>
-            <div class="stat-label">Bu ay açılan</div>
-        </div>
-    </div>
-    <div class="col-6 col-lg">
-        <div class="stat-card stat-success">
-            <div class="stat-value">@Model.ClosedThisMonthCount</div>
-            <div class="stat-label">Bu ay kapanan</div>
-        </div>
-    </div>
+    @if (User.IsDenetci())
+    {
+        <div class="actions"><a class="btn btn-primary" asp-page="/Findings/Create">Yeni bulgu aç</a></div>
+    }
 </div>
 
+<section class="card rail-panel mb-4" aria-labelledby="flowTitle">
+    <h2 id="flowTitle" class="visually-hidden">Aşamalara göre bulgular</h2>
+    <p class="rail-caption">Bir aşamaya tıklayarak o aşamadaki bulguları listeleyin.</p>
+    <partial name="_StageRail" model="new StageRailModel { Counts = Model.StageCounts, Links = true, Animate = true }" />
+    <p class="summary-line">
+        @if (Model.AssignedToMeCount > 0)
+        {
+            <text>Size atanmış <strong>@Model.AssignedToMeCount</strong> açık bulgu var.</text>
+        }
+        else
+        {
+            <text>Size atanmış açık bulgu yok.</text>
+        }
+        Bu ay <strong>@Model.OpenedThisMonthCount</strong> bulgu açıldı, <strong>@Model.ClosedThisMonthCount</strong> bulgu kapandı.
+    </p>
+</section>
+
 <div class="card mb-4">
-    <div class="card-header d-flex justify-content-between">
-        <span class="fw-semibold">Bana atanan / benim açtığım bulgular</span>
-        <a class="small" asp-page="/Findings/Index" asp-route-mine="true">Tümü</a>
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span>Size atanan ve sizin açtığınız<span class="count">@Model.MyFindings.Count</span></span>
+        <a class="small fw-normal" asp-page="/Findings/Index" asp-route-mine="true">Tümünü listele</a>
     </div>
     <div class="card-body"><partial name="_FindingTable" model="Model.MyFindings" /></div>
 </div>
 
 <div class="row g-4">
-    <div class="col-xl-6">
+    <div class="col-12">
         <div class="card h-100">
-            <div class="card-header fw-semibold">Doğrulama bekleyen bulgular</div>
-            <div class="card-body"><partial name="_FindingTable" model="Model.WaitingVerification" /></div>
+            <div class="card-header">Doğrulama bekleyenler<span class="count">@Model.WaitingVerification.Count</span></div>
+            <div class="card-body"><partial name="_FindingTable" model="Model.WaitingVerification" view-data='new ViewDataDictionary(ViewData) { ["Compact"] = true }' /></div>
         </div>
     </div>
-    <div class="col-xl-6">
+    <div class="col-12">
         <div class="card h-100">
-            <div class="card-header fw-semibold">Son açılan bulgular</div>
-            <div class="card-body"><partial name="_FindingTable" model="Model.Recent" /></div>
+            <div class="card-header">Son açılanlar</div>
+            <div class="card-body"><partial name="_FindingTable" model="Model.Recent" view-data='new ViewDataDictionary(ViewData) { ["Compact"] = true }' /></div>
         </div>
     </div>
 </div>

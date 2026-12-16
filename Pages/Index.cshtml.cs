@@ -13,6 +13,9 @@ public class IndexModel(IFindingRepository repository) : PageModel
     public int OpenedThisMonthCount { get; private set; }
     public int ClosedThisMonthCount { get; private set; }
 
+    public Dictionary<FindingStatus, int> StageCounts { get; private set; } = new();
+    public int MyCreatedActiveCount { get; private set; }
+
     public List<Finding> MyFindings { get; private set; } = new();
     public List<Finding> WaitingVerification { get; private set; } = new();
     public List<Finding> Recent { get; private set; } = new();
@@ -25,6 +28,8 @@ public class IndexModel(IFindingRepository repository) : PageModel
 
         var active = all.Where(f => f.IsActive).ToList();
 
+        StageCounts = all.GroupBy(f => f.Status).ToDictionary(g => g.Key, g => g.Count());
+        MyCreatedActiveCount = active.Count(f => f.CreatedBy.Is(me));
         ActiveCount = active.Count;
         AssignedToMeCount = active.Count(f => f.Assignee?.Is(me) == true);
         WaitingVerificationCount = active.Count(f => f.Status == FindingStatus.Dogrulamada);

@@ -1,15 +1,20 @@
 @page
 @model BulguPortal.Pages.Findings.CreateModel
 @{
-    ViewData["Title"] = "Yeni Bulgu";
+    ViewData["Title"] = "Yeni bulgu";
 }
 
 <link rel="stylesheet" href="~/lib/quill/quill.snow.css" />
 
-<div class="row justify-content-center">
-    <div class="col-xxl-9">
-        <h1 class="h4 mb-3">Yeni Bulgu</h1>
-        <form method="post" class="card card-body">
+<div class="row">
+    <div class="col-xxl-10">
+        <div class="page-head">
+            <div>
+                <h1>Yeni bulgu</h1>
+                <p class="lede">Bulguyu tanımlayın, sorumlusunu seçin. Ekran görüntülerini açıklamaya yapıştırabilirsiniz.</p>
+            </div>
+        </div>
+        <form method="post" class="card card-body p-4">
             <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2"></div>
 
             <partial name="_FindingFields" for="Input" />
@@ -21,7 +26,7 @@
             </div>
 
             <div class="d-flex gap-2">
-                <button type="submit" class="btn btn-primary">Kaydet</button>
+                <button type="submit" class="btn btn-primary">Bulguyu kaydet</button>
                 <a class="btn btn-outline-secondary" asp-page="Index">Vazgeç</a>
             </div>
         </form>

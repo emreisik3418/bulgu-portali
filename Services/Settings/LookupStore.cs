@@ -12,6 +12,9 @@ public class LookupSettings
     /// <summary>Sorumlu olarak seçilebilecek kişilerin AD grubu. Boşsa herkes isimle aranabilir.</summary>
     public string? AssigneeGroup { get; set; }
 
+    /// <summary>Grupta olduğu hâlde sorumlu listesinde gösterilmeyecek kullanıcılar (DOMAIN\kullanici).</summary>
+    public List<string> ExcludedAssignees { get; set; } = new();
+
     public List<string> IssueTypes { get; set; } = new();
     public List<string> Platforms { get; set; } = new();
     public List<string> Priorities { get; set; } = new();

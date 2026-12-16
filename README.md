@@ -201,6 +201,89 @@ servis hesabına sertifikanın özel anahtarı için okuma izni verin (certlm.ms
 
 SPN yoksa tarayıcı NTLM'e düşer ve giriş genelde yine çalışır; ama bazı tarayıcılarda şifre penceresi çıkabilir.
 
+## 3c. Windows servisi: betik olmadan elle kurulum
+
+PowerShell betiğini kullanamıyorsanız aynı kurulumu **yönetici olarak açılmış Komut İstemi (cmd)** ile yapabilirsiniz.
+Aşağıdaki örnekler: uygulama `C:\BulguPortal\app`, veri `D:\BulguPortalData`, port `5080`, servis hesabı `NETWORK SERVICE`.
+
+**1. Ön koşul:** Sunucuya **.NET 8 Hosting Bundle** (veya ASP.NET Core Runtime 8) kurun. Kontrol:
+```
+dotnet --list-runtimes
+```
+Çıktıda `Microsoft.AspNetCore.App 8.x` görünmeli.
+
+**2. Dosyalar:** Geliştirme bilgisayarında `dotnet publish -c Release -r win-x64 --self-contained false -o publish`
+çalıştırın, `publish` klasörünün **içeriğini** sunucuda `C:\BulguPortal\app` klasörüne kopyalayın.
+`C:\BulguPortal\app\BulguPortal.exe` dosyası orada olmalı.
+
+**3. Ayarlar:** `C:\BulguPortal\app\appsettings.json` dosyasını açın:
+- En üste dinlenecek adresi ekleyin: `"Urls": "http://*:5080",`
+- `Storage:DataPath` ve `UploadPath` değerlerini kontrol edin (ör. `D:\\BulguPortalData\\Data`)
+- SMTP, `Directory:DefaultDomain`, `Roles` ve `Portal:BaseUrl` (ör. `http://SUNUCUADI:5080`) değerlerini girin
+
+**4. Klasörler ve yetkiler:**
+```
+mkdir D:\BulguPortalData
+icacls "D:\BulguPortalData" /grant "NT AUTHORITY\NetworkService:(OI)(CI)M" /T
+icacls "C:\BulguPortal\app" /grant "NT AUTHORITY\NetworkService:(OI)(CI)RX"
+```
+
+**5. Servisi oluşturun** (`=` işaretinden sonraki boşluklar gereklidir):
+```
+sc.exe create BulguPortal binPath= "C:\BulguPortal\app\BulguPortal.exe" start= auto obj= "NT AUTHORITY\NetworkService" DisplayName= "Bulgu Portali"
+sc.exe description BulguPortal "Bulgu takip portali"
+sc.exe failure BulguPortal reset= 86400 actions= restart/60000/restart/60000/restart/60000
+```
+Son satır: servis çökerse 1 dakika sonra yeniden başlar.
+
+Domain servis hesabı kullanacaksanız servisi oluşturduktan sonra **services.msc → Bulgu Portali → Özellikler →
+Oturum Aç** sekmesinden hesabı ve şifresini girin (bu ekran "hizmet olarak oturum aç" hakkını da verir).
+4. adımdaki `icacls` komutlarında `NT AUTHORITY\NetworkService` yerine o hesabı yazın.
+
+**6. Olay günlüğü kaynağı** (hataların Olay Görüntüleyicisi'ne yazılabilmesi için, bir kez):
+```
+eventcreate /ID 1 /L APPLICATION /T INFORMATION /SO BulguPortal /D "Bulgu Portali kuruldu"
+```
+
+**7. Güvenlik duvarı:**
+```
+netsh advfirewall firewall add rule name="Bulgu Portali (5080)" dir=in action=allow protocol=TCP localport=5080 profile=domain,private
+```
+
+**8. Başlatın ve deneyin:**
+```
+sc.exe start BulguPortal
+sc.exe query BulguPortal
+```
+`STATE` satırında `RUNNING` görünmeli. Sunucuda tarayıcıdan `http://localhost:5080` adresini açın; giriş sayfası gelmeli.
+
+**Güncelleme (elle):**
+```
+sc.exe stop BulguPortal
+robocopy "C:\yeni\publish" "C:\BulguPortal\app" /E /XF appsettings*.json
+sc.exe start BulguPortal
+```
+`/XF appsettings*.json` sunucudaki ayarlarınızın üzerine yazılmasını önler. Yeni sürümle silinen dosyalar
+kalırsa sorun çıkmaz; tamamen temiz kurulum için klasörü (ayar dosyalarını yedekleyip) boşaltıp yeniden kopyalayın.
+
+**Kaldırma (elle):**
+```
+sc.exe stop BulguPortal
+sc.exe delete BulguPortal
+netsh advfirewall firewall delete rule name="Bulgu Portali (5080)"
+```
+
+**Servis başlamıyorsa:**
+- Olay Görüntüleyicisi → Windows Günlükleri → Uygulama altında `BulguPortal` ve `.NET Runtime` kayıtlarına bakın.
+- Hatayı doğrudan görmek için servisi durdurup uygulamayı komut satırından çalıştırın:
+  ```
+  cd /d C:\BulguPortal\app
+  BulguPortal.exe
+  ```
+  Ekrandaki hata mesajı sorunu gösterir (ör. port kullanımda, appsettings.json'da yazım hatası, ASP.NET Core 8 Runtime eksik). Ctrl+C ile kapatın.
+- Sık görülenler: `appsettings.json` içinde ters bölünün tek yazılması (`D:\Data` yerine `D:\\Data` olmalı),
+  veri klasöründe yetki eksikliği, 5080 portunun başka bir uygulamada kullanılması.
+
 ## 4. Yedekleme
 
 `D:\BulguPortalData` klasörünün tamamını (Data + Uploads) her gece yedekleyin. Örnek:

@@ -1,0 +1,141 @@
+@model BulguPortal.Pages.Findings.IndexModel
+@*
+    Bulgu listesinin başlık satırı: her sütun başlığı tıklanınca o sütunun filtresini açar.
+    Alanların hepsi sayfadaki #filterForm formuna bağlıdır (form="filterForm"); seçim yapılınca liste yenilenir.
+*@
+@{
+    var fm = Model;
+    var lk = fm.Lookups;
+
+    // Sütun başlığındaki huni simgesi
+    var funnel = new Microsoft.AspNetCore.Html.HtmlString(
+        "<svg class=\"funnel\" viewBox=\"0 0 16 16\" aria-hidden=\"true\"><path d=\"M2.5 3h11l-4.2 5v4.3l-2.6 1.2V8z\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.4\" stroke-linejoin=\"round\"/></svg>");
+
+    void Radios(string name, string? current, IEnumerable<(string Value, string Label)> options)
+    {
+        foreach (var o in options)
+        {
+            <label class="opt">
+                <input type="radio" form="filterForm" name="@name" value="@o.Value" checked="@((current ?? "") == o.Value)" data-autosubmit />
+                <span>@o.Label</span>
+            </label>
+        }
+    }
+
+    void Clear(params string[] keys)
+    {
+        <a class="col-filter-clear" href="@Url.Page("/Findings/Index", fm.Without(keys))">Bu filtreyi temizle</a>
+    }
+
+    var bulguActive = !string.IsNullOrWhiteSpace(fm.Q) || !string.IsNullOrWhiteSpace(fm.Type) || !string.IsNullOrWhiteSpace(fm.Product)
+                      || !string.IsNullOrWhiteSpace(fm.Platform) || !string.IsNullOrWhiteSpace(fm.Unit);
+    var statusActive = !string.IsNullOrEmpty(fm.Status);
+    var assigneeActive = fm.Mine || !string.IsNullOrWhiteSpace(fm.Assignee);
+}
+<thead>
+    <tr>
+        <th>No</th>
+
+        <th class="@(bulguActive ? "is-filtered" : "")">
+            <details class="col-filter">
+                <summary>Bulgu @funnel</summary>
+                <div class="col-filter-panel is-wide" role="group" aria-label="Bulgu filtresi">
+                    <label class="form-label" for="f-q">Başlık, açıklama veya numarada ara</label>
+                    <input class="form-control form-control-sm mb-3" id="f-q" type="search" form="filterForm" name="q" value="@fm.Q" placeholder="ör. prim, BLG-2026-0012" />
+
+                    <div class="row g-2">
+                        <div class="col-6">
+                            <label class="form-label" for="f-type">Tip</label>
+                            <select class="form-select form-select-sm" id="f-type" form="filterForm" name="type" data-autosubmit>
+                                <option value="">Tümü</option>
+                                @foreach (var v in lk.IssueTypes) { <option value="@v" selected="@(fm.Type == v)">@v</option> }
+                            </select>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label" for="f-product">Ürün</label>
+                            <select class="form-select form-select-sm" id="f-product" form="filterForm" name="product" data-autosubmit>
+                                <option value="">Tümü</option>
+                                @foreach (var v in lk.Products.Select(p => p.Name)) { <option value="@v" selected="@(fm.Product == v)">@v</option> }
+                            </select>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label" for="f-platform">Platform</label>
+                            <select class="form-select form-select-sm" id="f-platform" form="filterForm" name="platform" data-autosubmit>
+                                <option value="">Tümü</option>
+                                @foreach (var v in lk.Platforms) { <option value="@v" selected="@(fm.Platform == v)">@v</option> }
+                            </select>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label" for="f-unit">Birim</label>
+                            <select class="form-select form-select-sm" id="f-unit" form="filterForm" name="unit" data-autosubmit>
+                                <option value="">Tümü</option>
+                                @foreach (var v in lk.Units) { <option value="@v" selected="@(fm.Unit == v)">@v</option> }
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="col-filter-foot">
+                        @{ Clear("q", "type", "product", "platform", "unit"); }
+                        <button class="btn btn-primary btn-sm" type="submit" form="filterForm">Ara</button>
+                    </div>
+                </div>
+            </details>
+        </th>
+
+        <th class="@(string.IsNullOrWhiteSpace(fm.Priority) ? "" : "is-filtered")">
+            <details class="col-filter">
+                <summary>Öncelik @funnel</summary>
+                <div class="col-filter-panel" role="group" aria-label="Öncelik filtresi">
+                    @{ Radios("priority", fm.Priority, new[] { ("", "Tümü") }.Concat(lk.Priorities.Select(v => (v, v)))); }
+                </div>
+            </details>
+        </th>
+
+        <th class="@(fm.Risk is null ? "" : "is-filtered")">
+            <details class="col-filter">
+                <summary>Risk @funnel</summary>
+                <div class="col-filter-panel" role="group" aria-label="Risk filtresi">
+                    @{ Radios("risk", fm.Risk?.ToString(), new[] { ("", "Tümü") }.Concat(Enum.GetValues<RiskLevel>().Select(r => (r.ToString(), r.ToDisplay())))); }
+                </div>
+            </details>
+        </th>
+
+        <th class="@(statusActive ? "is-filtered" : "")">
+            <details class="col-filter">
+                <summary>Aşama @funnel</summary>
+                <div class="col-filter-panel" role="group" aria-label="Aşama filtresi">
+                    @{
+                        Radios("status", fm.Status, new[] { ("", "Süren bulgular"), ("all", "Tümü (kapananlar dahil)") }
+                            .Concat(StageRailModel.Stages.Select(s => (s.Status.ToString(), s.Name)))
+                            .Append((FindingStatus.Iptal.ToString(), "İptal")));
+                    }
+                </div>
+            </details>
+        </th>
+
+        <th class="@(assigneeActive ? "is-filtered" : "")">
+            <details class="col-filter">
+                <summary>Sorumlu @funnel</summary>
+                <div class="col-filter-panel is-wide" role="group" aria-label="Sorumlu filtresi">
+                    <label class="opt opt-check">
+                        <input type="checkbox" form="filterForm" name="mine" value="true" checked="@fm.Mine" data-autosubmit />
+                        <span>Bana atanan veya benim açtığım</span>
+                    </label>
+                    <hr />
+                    @if (fm.AssigneeOptions.Count > 8)
+                    {
+                        <input class="form-control form-control-sm mb-2" type="search" placeholder="Kişi ara" aria-label="Kişi ara" data-option-filter />
+                    }
+                    <div class="opt-scroll">
+                        @{
+                            Radios("assignee", fm.Assignee, new[] { ("", "Herkes"), ("-", "Atanmamış") }
+                                .Concat(fm.AssigneeOptions.Select(u => (u.UserName, u.ToString()))));
+                        }
+                    </div>
+                </div>
+            </details>
+        </th>
+
+        <th>Açılış</th>
+    </tr>
+</thead>

@@ -2,6 +2,8 @@
 @{
     // Dar alanlarda (ana sayfa yan yana listeler) yalnızca temel sütunlar gösterilir.
     var compact = ViewData["Compact"] is true;
+    // Bulgu listesi sayfası filtreli başlık satırını kullanır.
+    var filters = ViewData["Filters"] as BulguPortal.Pages.Findings.IndexModel;
 
     static string Meta(Finding f) => string.Join(", ", new[]
     {
@@ -10,7 +12,7 @@
         f.Platform
     }.Where(s => !string.IsNullOrWhiteSpace(s)));
 }
-@if (!Model.Any())
+@if (!Model.Any() && filters is null)
 {
     <p class="empty">Bu listede bulgu yok.</p>
 }
@@ -18,6 +20,12 @@ else
 {
     <div class="table-responsive">
         <table class="table finding-table align-middle @(compact ? "is-compact" : "")">
+            @if (filters is not null)
+            {
+                <partial name="/Pages/Findings/_FindingFilterHead.cshtml" model="filters" />
+            }
+            else
+            {
             <thead>
                 <tr>
                     <th>No</th>
@@ -35,7 +43,12 @@ else
                     }
                 </tr>
             </thead>
+            }
             <tbody>
+                @if (!Model.Any())
+                {
+                    <tr class="no-rows"><td colspan="7">Filtrelere uyan bulgu yok. Başlıklardaki filtreleri değiştirin veya temizleyin.</td></tr>
+                }
                 @foreach (var f in Model)
                 {
                     <tr>

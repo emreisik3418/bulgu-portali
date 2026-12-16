@@ -432,3 +432,44 @@ h1, .h1, h2, .h2, h3, .h3, h4, .h4 { color: var(--ink); letter-spacing: -.015em;
 /* ---------- Hata / yetki sayfası ---------- */
 .notice { max-width: 520px; padding: 3rem 0; }
 .notice h1 { font-size: 1.6rem; font-weight: 620; }
+
+/* ---------- Sütun başlığı filtreleri (bulgu listesi) ---------- */
+.col-filter { display: inline-block; }
+.col-filter > summary {
+    list-style: none; cursor: pointer; display: inline-flex; align-items: center; gap: .35rem;
+    padding: .2rem .45rem; margin: -.2rem -.45rem; border-radius: 7px; color: var(--muted); user-select: none;
+}
+.col-filter > summary::-webkit-details-marker { display: none; }
+.col-filter > summary:hover, .col-filter[open] > summary { background: var(--surface-sunk); color: var(--ink); }
+.col-filter .funnel { width: 13px; height: 13px; opacity: .55; }
+th.is-filtered .col-filter > summary { color: var(--pine); font-weight: 600; background: var(--pine-tint); }
+th.is-filtered .funnel { opacity: 1; fill: currentColor; fill-opacity: .25; }
+
+.col-filter-panel {
+    position: fixed; z-index: 1050; min-width: 210px; max-width: calc(100vw - 24px);
+    background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
+    box-shadow: 0 12px 32px -8px rgba(28, 53, 48, .22), 0 2px 6px rgba(28, 53, 48, .06);
+    padding: .7rem; font-size: .9rem; font-weight: 400; color: var(--ink); white-space: normal; text-align: left;
+}
+.col-filter-panel.is-wide { width: 340px; }
+.col-filter-panel .form-label { font-size: .8rem; color: var(--muted); margin-bottom: .2rem; font-weight: 480; }
+.col-filter-panel hr { margin: .5rem 0; border-color: var(--line-soft); opacity: 1; }
+@media (prefers-reduced-motion: no-preference) {
+    .col-filter[open] .col-filter-panel { animation: panel-in .14s ease-out; }
+}
+@keyframes panel-in { from { opacity: 0; transform: translateY(-4px); } }
+
+.opt { display: flex; align-items: center; gap: .55rem; padding: .38rem .5rem; border-radius: 8px; cursor: pointer; margin: 0; }
+.opt:hover { background: #f1f6f3; }
+.opt input { accent-color: var(--pine); margin: 0; flex-shrink: 0; }
+.opt:has(input:checked) { background: var(--pine-tint); color: var(--pine-hover); font-weight: 520; }
+.opt-scroll { max-height: 260px; overflow-y: auto; }
+.col-filter-foot { display: flex; justify-content: space-between; align-items: center; margin-top: .8rem; padding-top: .6rem; border-top: 1px solid var(--line-soft); }
+.col-filter-clear { font-size: .85rem; }
+
+.filter-chips { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin-bottom: 1rem; min-height: 2rem; }
+.chip-remove { text-decoration: none; gap: .4rem; background: var(--pine-tint); border-color: #cfe1da; color: var(--pine-hover); }
+.chip-remove:hover { background: #d5e8e0; color: var(--pine-deep); }
+.chip-remove span[aria-hidden] { font-size: .75rem; opacity: .7; }
+
+.finding-table tr.no-rows td { color: var(--muted); text-align: center; padding: 2.5rem 1rem; }

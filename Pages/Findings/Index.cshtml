@@ -18,83 +18,32 @@
     </div>
 </div>
 
-<form method="get" class="filter-bar">
-    <div class="row g-2 align-items-end">
-        <div class="col-md-3">
-            <label class="form-label">Ara</label>
-            <input class="form-control form-control-sm" name="q" value="@Model.Q" placeholder="No, başlık, açıklama, sorumlu" />
-        </div>
-        <div class="col-6 col-md-2">
-            <label class="form-label">Aşama</label>
-            <select class="form-select form-select-sm" name="status">
-                <option value="" selected="@(string.IsNullOrEmpty(Model.Status))">Aktif olanlar</option>
-                <option value="all" selected="@(Model.Status == "all")">Tümü</option>
-                @foreach (var s in Enum.GetValues<FindingStatus>().Where(s => s != FindingStatus.TerminUzatmaTalebi))
-                {
-                    <option value="@s" selected="@(Model.Status == s.ToString())">@s.ToDisplay()</option>
-                }
-            </select>
-        </div>
-        <div class="col-6 col-md-2">
-            <label class="form-label">Tip</label>
-            <select class="form-select form-select-sm" name="type">
-                <option value="">Tümü</option>
-                @foreach (var v in Model.Lookups.IssueTypes) { <option value="@v" selected="@(Model.Type == v)">@v</option> }
-            </select>
-        </div>
-        <div class="col-6 col-md-2">
-            <label class="form-label">Ürün</label>
-            <select class="form-select form-select-sm" name="product">
-                <option value="">Tümü</option>
-                @foreach (var v in Model.Lookups.Products.Select(p => p.Name)) { <option value="@v" selected="@(Model.Product == v)">@v</option> }
-            </select>
-        </div>
-        <div class="col-6 col-md-2">
-            <label class="form-label">Platform</label>
-            <select class="form-select form-select-sm" name="platform">
-                <option value="">Tümü</option>
-                @foreach (var v in Model.Lookups.Platforms) { <option value="@v" selected="@(Model.Platform == v)">@v</option> }
-            </select>
-        </div>
-        <div class="col-6 col-md-2">
-            <label class="form-label">Öncelik</label>
-            <select class="form-select form-select-sm" name="priority">
-                <option value="">Tümü</option>
-                @foreach (var v in Model.Lookups.Priorities) { <option value="@v" selected="@(Model.Priority == v)">@v</option> }
-            </select>
-        </div>
-        <div class="col-6 col-md-2">
-            <label class="form-label">Birim</label>
-            <select class="form-select form-select-sm" name="unit">
-                <option value="">Tümü</option>
-                @foreach (var u in Model.Units)
-                {
-                    <option value="@u" selected="@(Model.Unit == u)">@u</option>
-                }
-            </select>
-        </div>
-        <div class="col-6 col-md-2">
-            <label class="form-label">Risk</label>
-            <select class="form-select form-select-sm" name="risk">
-                <option value="">Tümü</option>
-                @foreach (var r in Enum.GetValues<RiskLevel>())
-                {
-                    <option value="@r" selected="@(Model.Risk == r)">@r.ToDisplay()</option>
-                }
-            </select>
-        </div>
-        <div class="col-6 col-md-2 d-flex flex-column small">
-            <label class="form-check mb-0"><input class="form-check-input" type="checkbox" name="mine" value="true" checked="@Model.Mine" /> Bana ait</label>
-        </div>
-        <div class="col-md-2 d-flex gap-2 align-items-end">
-            <button class="btn btn-primary btn-sm" type="submit">Filtrele</button>
-            <a class="btn btn-link btn-sm" asp-page="Index">Filtreleri temizle</a>
-        </div>
-    </div>
-</form>
+@* Başlıklardaki filtre alanları bu forma bağlıdır *@
+<form method="get" id="filterForm" asp-page="Index"></form>
+
+<div class="filter-chips" aria-live="polite">
+    @if (Model.ActiveFilters.Count == 0)
+    {
+        <span class="text-muted">Filtrelemek için sütun başlıklarına tıklayın.</span>
+    }
+    else
+    {
+        @foreach (var (label, keys) in Model.ActiveFilters)
+        {
+            <a class="chip chip-remove" asp-page="Index" asp-all-route-data="Model.Without(keys)" title="Filtreyi kaldır">
+                @label <span aria-hidden="true">✕</span><span class="visually-hidden">filtresini kaldır</span>
+            </a>
+        }
+        <a class="small ms-1" asp-page="Index">Tüm filtreleri temizle</a>
+    }
+    @if (string.IsNullOrEmpty(Model.Status))
+    {
+        <span class="text-muted ms-auto small">Kapanan ve iptal edilen bulgular gizli.</span>
+    }
+</div>
 
 <div class="card">
     <div class="card-body">
-        <partial name="_FindingTable" model="Model.Items" />
+        <partial name="_FindingTable" model="Model.Items" view-data='new ViewDataDictionary(ViewData) { ["Filters"] = Model }' />
     </div>
 </div>

@@ -29,7 +29,44 @@ public class IndexModel(IFindingRepository repository, LookupStore lookups) : Pa
     [BindProperty(SupportsGet = true)] public RiskLevel? Risk { get; set; }
     [BindProperty(SupportsGet = true)] public bool Mine { get; set; }
 
+    /// <summary>Sorumlu kullanıcı adı (DOMAIN\kullanici); "-" atanmamış bulgular.</summary>
+    [BindProperty(SupportsGet = true)] public string? Assignee { get; set; }
+
     public List<Finding> Items { get; private set; } = new();
+
+    /// <summary>Sorumlu filtresinde gösterilecek kişiler (kayıtlarda geçenler).</summary>
+    public List<UserRef> AssigneeOptions { get; private set; } = new();
+
+    /// <summary>Tablonun üstünde kaldırılabilir etiket olarak gösterilen etkin filtreler.</summary>
+    public List<(string Label, string[] Keys)> ActiveFilters
+    {
+        get
+        {
+            var list = new List<(string, string[])>();
+            if (!string.IsNullOrWhiteSpace(Q)) list.Add(($"Arama: \"{Q}\"", ["q"]));
+            if (!string.IsNullOrWhiteSpace(Type)) list.Add(($"Tip: {Type}", ["type"]));
+            if (!string.IsNullOrWhiteSpace(Product)) list.Add(($"Ürün: {Product}", ["product"]));
+            if (!string.IsNullOrWhiteSpace(Platform)) list.Add(($"Platform: {Platform}", ["platform"]));
+            if (!string.IsNullOrWhiteSpace(Unit)) list.Add(($"Birim: {Unit}", ["unit"]));
+            if (!string.IsNullOrWhiteSpace(Priority)) list.Add(($"Öncelik: {Priority}", ["priority"]));
+            if (Risk is { } r) list.Add(($"Risk: {r.ToDisplay()}", ["risk"]));
+            if (Status == "all") list.Add(("Aşama: tümü", ["status"]));
+            else if (Enum.TryParse<FindingStatus>(Status, out var st)) list.Add(($"Aşama: {st.ToDisplay()}", ["status"]));
+            if (Mine) list.Add(("Bana ait", ["mine"]));
+            if (Assignee == "-") list.Add(("Sorumlu: atanmamış", ["assignee"]));
+            else if (!string.IsNullOrWhiteSpace(Assignee))
+                list.Add(($"Sorumlu: {AssigneeOptions.FirstOrDefault(u => u.Is(Assignee))?.ToString() ?? Assignee}", ["assignee"]));
+            return list;
+        }
+    }
+
+    /// <summary>Verilen filtreler çıkarılmış adres parametreleri.</summary>
+    public Dictionary<string, string> Without(params string[] keys)
+    {
+        var d = RouteValues;
+        foreach (var k in keys) d.Remove(k);
+        return d.Where(kv => kv.Value.Length > 0).ToDictionary(kv => kv.Key, kv => kv.Value);
+    }
     public IReadOnlyList<string> Units => lookups.Current.Units;
     public LookupSettings Lookups => lookups.Current;
 
@@ -43,7 +80,8 @@ public class IndexModel(IFindingRepository repository, LookupStore lookups) : Pa
         ["platform"] = Platform ?? "",
         ["priority"] = Priority ?? "",
         ["risk"] = Risk?.ToString() ?? "",
-        ["mine"] = Mine ? "true" : ""
+        ["mine"] = Mine ? "true" : "",
+        ["assignee"] = Assignee ?? ""
     };
 
     public async Task OnGetAsync() => Items = await QueryAsync();
@@ -75,7 +113,11 @@ public class IndexModel(IFindingRepository repository, LookupStore lookups) : Pa
     private async Task<List<Finding>> QueryAsync()
     {
         var me = User.GetUserName();
-        IEnumerable<Finding> q = await repository.GetAllAsync();
+        var all = await repository.GetAllAsync();
+        AssigneeOptions = all.Where(f => f.Assignee is not null).Select(f => f.Assignee!)
+            .DistinctBy(u => u.UserName, StringComparer.OrdinalIgnoreCase)
+            .OrderBy(u => u.ToString(), StringComparer.Create(new CultureInfo("tr-TR"), true)).ToList();
+        IEnumerable<Finding> q = all;
 
         if (string.IsNullOrEmpty(Status))
             q = q.Where(f => !f.IsFinished);
@@ -90,6 +132,8 @@ public class IndexModel(IFindingRepository repository, LookupStore lookups) : Pa
         if (!string.IsNullOrWhiteSpace(Priority)) q = q.Where(f => f.Priority == Priority);
         if (Risk is { } r) q = q.Where(f => f.Risk == r);
         if (Mine) q = q.Where(f => f.Assignee?.Is(me) == true || f.CreatedBy.Is(me));
+        if (Assignee == "-") q = q.Where(f => f.Assignee is null);
+        else if (!string.IsNullOrWhiteSpace(Assignee)) q = q.Where(f => f.Assignee?.Is(Assignee) == true);
 
         if (!string.IsNullOrWhiteSpace(Q))
         {

@@ -31,14 +31,14 @@ public class IndexModel(IFindingRepository repository) : PageModel
         StageCounts = all.GroupBy(f => f.Status).ToDictionary(g => g.Key, g => g.Count());
         MyCreatedActiveCount = active.Count(f => f.CreatedBy.Is(me));
         ActiveCount = active.Count;
-        AssignedToMeCount = active.Count(f => f.Assignee?.Is(me) == true);
+        AssignedToMeCount = active.Count(f => f.IsAssignee(me));
         WaitingVerificationCount = active.Count(f => f.Status == FindingStatus.Dogrulamada);
         OpenedThisMonthCount = all.Count(f => f.Status != FindingStatus.Taslak && f.CreatedAt >= monthStart);
         ClosedThisMonthCount = all.Count(f => f.Status == FindingStatus.Kapandi && f.ClosedAt >= monthStart);
 
         // En uzun süredir açık olanlar üstte
         MyFindings = active
-            .Where(f => f.Assignee?.Is(me) == true || f.CreatedBy.Is(me))
+            .Where(f => f.IsAssignee(me) || f.CreatedBy.Is(me))
             .OrderBy(f => f.CreatedAt).ToList();
 
         WaitingVerification = active.Where(f => f.Status == FindingStatus.Dogrulamada)

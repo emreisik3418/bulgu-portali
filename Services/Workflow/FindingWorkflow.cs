@@ -46,7 +46,7 @@ public sealed class FindingWorkflow
     private static readonly FindingStatus[] NotFinished =
         Enum.GetValues<FindingStatus>().Where(s => s is not (FindingStatus.Kapandi or FindingStatus.Iptal)).ToArray();
 
-    private static bool IsAssignee(Finding f, ClaimsPrincipal u) => f.Assignee?.Is(u.GetUserName()) == true;
+    private static bool IsAssignee(Finding f, ClaimsPrincipal u) => f.IsAssignee(u.GetUserName());
     private static bool IsAuditor(Finding f, ClaimsPrincipal u) => u.IsDenetci();
     private static bool AssigneeOrAuditor(Finding f, ClaimsPrincipal u) => IsAssignee(f, u) || u.IsDenetci();
 
@@ -100,8 +100,8 @@ public sealed class FindingWorkflow
         if (def.RequiresActionPlan && string.IsNullOrWhiteSpace(input.ActionPlan))
             errors.Add("Aksiyon planı boş olamaz.");
 
-        if (input.Action == WorkflowAction.Yayinla && f.Assignee is null)
-            errors.Add("Yayınlamadan önce bulguya sorumlu atayın (Düzenle).");
+        if (input.Action == WorkflowAction.Yayinla && f.Assignees.Count == 0)
+            errors.Add("Yayınlamadan önce bulguya en az bir sorumlu atayın (Düzenle).");
 
         return errors;
     }

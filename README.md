@@ -6,12 +6,12 @@ ASP.NET Core 8 (Razor Pages), Windows/AD girişi, JSON dosya deposu, klasörde g
 ## Özellikler
 
 - **Giriş sayfası:** "Windows oturumumla giriş yap" ile tek tıkla (şifresiz) veya AD kullanıcı adı ve şifresiyle giriş yapılır. Roller AD gruplarından gelir. Oturum 8 saat hareketsizlikte kapanır; çıkış düğmesi vardır. Portal üzerinden 5 hatalı şifre denemesinden sonra 10 dakika beklenir (AD hesabı kilitlenmesin diye).
-- **Ayarlar (yalnızca admin):** Tip, Platform, Öncelik, Birim ve Ürün/Bileşen listeleri arayüzden yönetilir. Her listenin altında hangi değerin kaç bulguda kullanıldığı görünür.
+- **Ayarlar (yalnızca admin):** Tip, Platform, Öncelik ve Sayfa/Bileşen listeleri arayüzden yönetilir. Her listenin altında hangi değerin kaç bulguda kullanıldığı görünür.
 - **Bulgular:** Herkes tüm bulguları görür, filtreler, arar ve Excel'e (CSV) aktarabilir.
-- **Sınıflandırma:** Tip, Platform, Ürün, Bileşen (ürüne göre süzülür), Öncelik, Risk ve Birim. Değer listeleri Ayarlar sayfasından yönetilir.
+- **Sınıflandırma:** Tip, Platform, Sayfa, Bileşen (sayfaya göre süzülür) ve Öncelik. Değer listeleri Ayarlar sayfasından yönetilir. (Birim ve Risk alanları kaldırıldı; eski kayıtlardaki değerler dosyada durur ama gösterilmez.)
 - **Açıklama editörü:** Kalın/italik, başlık, liste, renk ve bağlantı desteği vardır. Ekran görüntüsü **Ctrl+V** ile yapıştırılabilir veya sürükleyip bırakılabilir. Görseller kaydederken dosyaya çevrilir ve HTML güvenlik için temizlenir.
 - **Ek görseller:** Bulgu detayında kanıt görselleri ayrıca yüklenebilir (JPG/PNG/GIF/WEBP). Dosya içeriği kontrol edilir ve görseller oturum kontrolüyle sunulur.
-- **Sorumlu seçimi:** Ayarlar'da bir AD grubu tanımlanırsa sorumlu yalnızca o grubun üyeleri arasından seçilir (açılır liste); grup üyelerinden istenenler Ayarlar'da listeden çıkarılabilir. Grup tanımlı değilse AD'de isimle aranır. Bulgular açılış tarihine ve açık kaldıkları gün sayısına göre izlenir.
+- **Sorumlu seçimi:** Bir bulguya birden fazla sorumlu atanabilir; her sorumlu bulgu üzerinde işlem yapabilir ve maillerin hepsini alır. Ayarlar'da bir AD grubu tanımlanırsa sorumlular yalnızca o grubun üyeleri arasından işaretlenerek seçilir; grup üyelerinden istenenler Ayarlar'da listeden çıkarılabilir. Grup tanımlı değilse AD'de isimle aranır. Bulgular açılış tarihine ve açık kaldıkları gün sayısına göre izlenir.
 - **Aşama takibi:** Her işlem kimin, ne zaman ve hangi açıklamayla yaptığıyla birlikte geçmişe yazılır.
 - **Mail:** Atama, aşama değişikliği ve yorumda mail gider.
 - **Eşzamanlılık:** İki kişi aynı bulguyu aynı anda değiştirirse ikincisi uyarı alır; veri ezilmez.
@@ -307,7 +307,7 @@ Kodda değişiklik gerekmez.
 
 ## Sonraki adımlar için fikirler
 
-- Admin sayfası (birim listesi ve mail şablonlarını arayüzden yönetme)
+- Mail şablonlarını arayüzden yönetme
 - Haftalık açık bulgu özeti maili
 - Release / sürüm alanı
-- Raporlama sayfası (birim bazında açık bulgu ve ortalama kapanma süresi grafikleri)
+- Raporlama sayfası (sayfa bazında açık bulgu ve ortalama kapanma süresi grafikleri)

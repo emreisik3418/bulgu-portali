@@ -21,12 +21,10 @@ public class IndexModel(IFindingRepository repository, LookupStore lookups) : Pa
     /// <summary>Boş: aktif bulgular, "all": tümü, ya da bir aşama adı.</summary>
     [BindProperty(SupportsGet = true)] public string? Status { get; set; }
 
-    [BindProperty(SupportsGet = true)] public string? Unit { get; set; }
     [BindProperty(SupportsGet = true)] public string? Type { get; set; }
     [BindProperty(SupportsGet = true)] public string? Product { get; set; }
     [BindProperty(SupportsGet = true)] public string? Platform { get; set; }
     [BindProperty(SupportsGet = true)] public string? Priority { get; set; }
-    [BindProperty(SupportsGet = true)] public RiskLevel? Risk { get; set; }
     [BindProperty(SupportsGet = true)] public bool Mine { get; set; }
 
     /// <summary>Sorumlu kullanıcı adı (DOMAIN\kullanici); "-" atanmamış bulgular.</summary>
@@ -45,11 +43,9 @@ public class IndexModel(IFindingRepository repository, LookupStore lookups) : Pa
             var list = new List<(string, string[])>();
             if (!string.IsNullOrWhiteSpace(Q)) list.Add(($"Arama: \"{Q}\"", ["q"]));
             if (!string.IsNullOrWhiteSpace(Type)) list.Add(($"Tip: {Type}", ["type"]));
-            if (!string.IsNullOrWhiteSpace(Product)) list.Add(($"Ürün: {Product}", ["product"]));
+            if (!string.IsNullOrWhiteSpace(Product)) list.Add(($"Sayfa: {Product}", ["product"]));
             if (!string.IsNullOrWhiteSpace(Platform)) list.Add(($"Platform: {Platform}", ["platform"]));
-            if (!string.IsNullOrWhiteSpace(Unit)) list.Add(($"Birim: {Unit}", ["unit"]));
             if (!string.IsNullOrWhiteSpace(Priority)) list.Add(($"Öncelik: {Priority}", ["priority"]));
-            if (Risk is { } r) list.Add(($"Risk: {r.ToDisplay()}", ["risk"]));
             if (Status == "all") list.Add(("Aşama: tümü", ["status"]));
             else if (Enum.TryParse<FindingStatus>(Status, out var st)) list.Add(($"Aşama: {st.ToDisplay()}", ["status"]));
             if (Mine) list.Add(("Bana ait", ["mine"]));
@@ -67,19 +63,16 @@ public class IndexModel(IFindingRepository repository, LookupStore lookups) : Pa
         foreach (var k in keys) d.Remove(k);
         return d.Where(kv => kv.Value.Length > 0).ToDictionary(kv => kv.Key, kv => kv.Value);
     }
-    public IReadOnlyList<string> Units => lookups.Current.Units;
     public LookupSettings Lookups => lookups.Current;
 
     public Dictionary<string, string> RouteValues => new()
     {
         ["q"] = Q ?? "",
         ["status"] = Status ?? "",
-        ["unit"] = Unit ?? "",
         ["type"] = Type ?? "",
         ["product"] = Product ?? "",
         ["platform"] = Platform ?? "",
         ["priority"] = Priority ?? "",
-        ["risk"] = Risk?.ToString() ?? "",
         ["mine"] = Mine ? "true" : "",
         ["assignee"] = Assignee ?? ""
     };
@@ -91,7 +84,7 @@ public class IndexModel(IFindingRepository repository, LookupStore lookups) : Pa
     {
         var items = await QueryAsync();
         var sb = new StringBuilder();
-        sb.AppendLine(string.Join(';', new[] { "Bulgu No", "Başlık", "Açıklama", "Tip", "Ürün", "Bileşen", "Platform", "Öncelik", "Birim", "Risk", "Aşama", "Sorumlu", "Sorumlu E-posta", "Açan", "Açılış", "Açık kalma (gün)", "Aksiyon Planı", "Kapanış" }.Select(Csv)));
+        sb.AppendLine(string.Join(';', new[] { "Bulgu No", "Başlık", "Açıklama", "Tip", "Sayfa", "Bileşen", "Platform", "Öncelik", "Aşama", "Sorumlular", "Sorumlu e-postaları", "Açan", "Açılış", "Açık kalma (gün)", "Aksiyon Planı", "Kapanış" }.Select(Csv)));
 
         var now = DateTime.Now;
         foreach (var f in items)
@@ -99,8 +92,8 @@ public class IndexModel(IFindingRepository repository, LookupStore lookups) : Pa
             sb.AppendLine(string.Join(';', new[]
             {
                 f.Id, f.Title, RichTextService.ToPlainText(f.Description),
-                f.IssueType ?? "", f.Product ?? "", f.Component ?? "", f.Platform ?? "", f.Priority ?? "", f.Unit, f.Risk.ToDisplay(), f.Status.ToDisplay(),
-                f.Assignee?.ToString() ?? "", f.Assignee?.Email ?? "", f.CreatedBy.ToString(),
+                f.IssueType ?? "", f.Product ?? "", f.Component ?? "", f.Platform ?? "", f.Priority ?? "", f.Status.ToDisplay(),
+                f.AssigneeNames, string.Join(", ", f.Assignees.Select(u => u.Email).Where(e => !string.IsNullOrEmpty(e))), f.CreatedBy.ToString(),
                 f.CreatedAt.ToString("dd.MM.yyyy"), f.Status == FindingStatus.Taslak ? "" : f.AgeDays(now).ToString(),
                 f.ActionPlan ?? "", f.ClosedAt?.ToString("dd.MM.yyyy") ?? ""
             }.Select(Csv)));
@@ -114,7 +107,7 @@ public class IndexModel(IFindingRepository repository, LookupStore lookups) : Pa
     {
         var me = User.GetUserName();
         var all = await repository.GetAllAsync();
-        AssigneeOptions = all.Where(f => f.Assignee is not null).Select(f => f.Assignee!)
+        AssigneeOptions = all.SelectMany(f => f.Assignees)
             .DistinctBy(u => u.UserName, StringComparer.OrdinalIgnoreCase)
             .OrderBy(u => u.ToString(), StringComparer.Create(new CultureInfo("tr-TR"), true)).ToList();
         IEnumerable<Finding> q = all;
@@ -125,22 +118,20 @@ public class IndexModel(IFindingRepository repository, LookupStore lookups) : Pa
             q = q.Where(f => f.Status == st);
         // "all" → filtre yok
 
-        if (!string.IsNullOrWhiteSpace(Unit)) q = q.Where(f => f.Unit == Unit);
         if (!string.IsNullOrWhiteSpace(Type)) q = q.Where(f => f.IssueType == Type);
         if (!string.IsNullOrWhiteSpace(Product)) q = q.Where(f => f.Product == Product);
         if (!string.IsNullOrWhiteSpace(Platform)) q = q.Where(f => f.Platform == Platform);
         if (!string.IsNullOrWhiteSpace(Priority)) q = q.Where(f => f.Priority == Priority);
-        if (Risk is { } r) q = q.Where(f => f.Risk == r);
-        if (Mine) q = q.Where(f => f.Assignee?.Is(me) == true || f.CreatedBy.Is(me));
-        if (Assignee == "-") q = q.Where(f => f.Assignee is null);
-        else if (!string.IsNullOrWhiteSpace(Assignee)) q = q.Where(f => f.Assignee?.Is(Assignee) == true);
+        if (Mine) q = q.Where(f => f.IsAssignee(me) || f.CreatedBy.Is(me));
+        if (Assignee == "-") q = q.Where(f => f.Assignees.Count == 0);
+        else if (!string.IsNullOrWhiteSpace(Assignee)) q = q.Where(f => f.IsAssignee(Assignee));
 
         if (!string.IsNullOrWhiteSpace(Q))
         {
             var term = Q.Trim();
             q = q.Where(f => Contains(f.Id, term) || Contains(f.Title, term) || Contains(RichTextService.ToPlainText(f.Description), term) ||
                              Contains(f.Product, term) || Contains(f.Component, term) ||
-                             Contains(f.Assignee?.DisplayName, term) || Contains(f.Unit, term));
+                             Contains(f.AssigneeNames, term));
         }
 
         return q.OrderBy(f => f.IsFinished)

@@ -36,7 +36,6 @@ public class SettingsModel(
     [BindProperty] public string? IssueTypesText { get; set; }
     [BindProperty] public string? PlatformsText { get; set; }
     [BindProperty] public string? PrioritiesText { get; set; }
-    [BindProperty] public string? UnitsText { get; set; }
     [BindProperty] public string? AssigneeGroup { get; set; }
 
     /// <summary>Sorumlu grubunun şu anki üyeleri (önizleme).</summary>
@@ -151,7 +150,6 @@ public class SettingsModel(
         IssueTypesText = Join(s.IssueTypes);
         PlatformsText = Join(s.Platforms);
         PrioritiesText = Join(s.Priorities);
-        UnitsText = Join(s.Units);
         AssigneeGroup = s.AssigneeGroup;
         GroupMembers = directory.GetGroupMembers(s.AssigneeGroup);
         Products = s.Products.Select(p => new ProductForm { Name = p.Name, ComponentsText = Join(p.Components) }).ToList();
@@ -164,7 +162,7 @@ public class SettingsModel(
             IssueTypes = ParseList(IssueTypesText, nameof(IssueTypesText), "Tip"),
             Platforms = ParseList(PlatformsText, nameof(PlatformsText), "Platform"),
             Priorities = ParseList(PrioritiesText, nameof(PrioritiesText), "Öncelik"),
-            Units = ParseList(UnitsText, nameof(UnitsText), "Birim"),
+            Units = store.Current.Units.ToList(), // birim alanı formdan kaldırıldı; eski değerler korunur
             AssigneeGroup = string.IsNullOrWhiteSpace(AssigneeGroup) ? null : AssigneeGroup.Trim()
         };
 
@@ -196,7 +194,7 @@ public class SettingsModel(
             // grup değiştiyse liste sıfırlanır (yeni grubun herkesi seçilebilir)
         }
 
-        // Adı ve bileşeni boş olan satırlar silinmiş kabul edilir.
+        // Adı ve bileşeni boş olan sayfa satırları silinmiş kabul edilir.
         Products = Products.Where(p => !string.IsNullOrWhiteSpace(p.Name) || !string.IsNullOrWhiteSpace(p.ComponentsText)).ToList();
         var names = new HashSet<string>(StringComparer.CurrentCultureIgnoreCase);
         for (var i = 0; i < Products.Count; i++)
@@ -204,17 +202,17 @@ public class SettingsModel(
             var p = Products[i];
             var name = p.Name?.Trim() ?? "";
             if (name.Length == 0)
-                ModelState.AddModelError($"Products[{i}].Name", "Ürün adı boş olamaz.");
+                ModelState.AddModelError($"Products[{i}].Name", "Sayfa adı boş olamaz.");
             else if (name.Length > MaxLength)
-                ModelState.AddModelError($"Products[{i}].Name", $"Ürün adı en fazla {MaxLength} karakter olabilir.");
+                ModelState.AddModelError($"Products[{i}].Name", $"Sayfa adı en fazla {MaxLength} karakter olabilir.");
             else if (!names.Add(name))
-                ModelState.AddModelError($"Products[{i}].Name", $"'{name}' ürünü birden fazla kez tanımlanmış.");
+                ModelState.AddModelError($"Products[{i}].Name", $"'{name}' sayfası birden fazla kez tanımlanmış.");
 
             var components = ParseList(p.ComponentsText, $"Products[{i}].ComponentsText", $"'{name}' bileşenleri", required: false);
             settings.Products.Add(new ProductOption { Name = name, Components = components });
         }
         if (settings.Products.Count == 0)
-            ModelState.AddModelError(nameof(Products), "En az bir ürün tanımlayın.");
+            ModelState.AddModelError(nameof(Products), "En az bir sayfa tanımlayın.");
 
         if (!ModelState.IsValid)
         {
@@ -263,7 +261,6 @@ public class SettingsModel(
             [nameof(IssueTypesText)] = Count(f => f.IssueType),
             [nameof(PlatformsText)] = Count(f => f.Platform),
             [nameof(PrioritiesText)] = Count(f => f.Priority),
-            [nameof(UnitsText)] = Count(f => f.Unit),
             ["Products"] = Count(f => f.Product)
         };
     }

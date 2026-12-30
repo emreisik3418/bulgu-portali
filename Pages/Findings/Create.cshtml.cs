@@ -41,10 +41,10 @@ public class CreateModel(
 
         Input.ValidateLookups(lookups.Current, ModelState);
 
-        var assignee = assignees.Resolve(Input.AssigneeUserName, options, null, ModelState);
-        if (string.IsNullOrWhiteSpace(Input.AssigneeUserName) && Publish)
+        var selected = assignees.Resolve(Input.AssigneeUserNames, options, [], ModelState);
+        if (Input.AssigneeUserNames.All(string.IsNullOrWhiteSpace) && Publish)
         {
-            ModelState.AddModelError("Input.AssigneeUserName", "Yayınlamak için sorumlu seçin veya taslak olarak kaydedin.");
+            ModelState.AddModelError("Input.AssigneeUserNames", "Yayınlamak için en az bir sorumlu seçin veya taslak olarak kaydedin.");
         }
 
         var description = Input.Description ?? "";
@@ -60,7 +60,7 @@ public class CreateModel(
 
         var finding = new Finding
         {
-            Assignee = assignee,
+            Assignees = selected,
             CreatedBy = actor,
             CreatedAt = now,
             Status = FindingStatus.Taslak,
@@ -87,7 +87,7 @@ public class CreateModel(
         }
 
         TempData["Message"] = Publish
-            ? $"{created.Id} oluşturuldu ve {assignee} kişisine atandı."
+            ? $"{created.Id} oluşturuldu ve {created.AssigneeNames} adlı {(created.Assignees.Count > 1 ? "kişilere" : "kişiye")} atandı."
             : $"{created.Id} taslak olarak kaydedildi.";
         return RedirectToPage("Details", new { id = created.Id });
     }
@@ -99,6 +99,7 @@ public class CreateModel(
         ViewData["MaxFileSizeMb"] = storage.Value.MaxFileSizeMb;
         ViewData["AssigneeOptions"] = options;
         ViewData["AssigneeGroup"] = assignees.Group;
+        ViewData["CurrentAssignees"] = null;
         return options;
     }
 }

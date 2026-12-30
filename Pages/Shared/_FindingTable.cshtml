@@ -33,7 +33,6 @@ else
                     @if (!compact)
                     {
                         <th>Öncelik</th>
-                        <th>Risk</th>
                     }
                     <th>Aşama</th>
                     <th>Sorumlu</th>
@@ -47,7 +46,7 @@ else
             <tbody>
                 @if (!Model.Any())
                 {
-                    <tr class="no-rows"><td colspan="7">Filtrelere uyan bulgu yok. Başlıklardaki filtreleri değiştirin veya temizleyin.</td></tr>
+                    <tr class="no-rows"><td colspan="6">Filtrelere uyan bulgu yok. Başlıklardaki filtreleri değiştirin veya temizleyin.</td></tr>
                 }
                 @foreach (var f in Model)
                 {
@@ -60,10 +59,22 @@ else
                         @if (!compact)
                         {
                             <td class="text-nowrap">@f.Priority</td>
-                            <td><span class="badge risk @f.Risk.CssClass()">@f.Risk.ToDisplay()</span></td>
                         }
                         <td class="text-nowrap"><partial name="_StatusBadge" model="f.Status" /></td>
-                        <td class="text-nowrap">@(f.Assignee?.ToString() ?? "–")</td>
+                        <td class="assignee-cell" title="@f.AssigneeNames">
+                            @if (f.Assignees.Count == 0)
+                            {
+                                <span class="text-muted">–</span>
+                            }
+                            else
+                            {
+                                <span class="text-nowrap">@f.Assignees[0]</span>
+                                @if (f.Assignees.Count > 1)
+                                {
+                                    <span class="more">+@(f.Assignees.Count - 1)</span>
+                                }
+                            }
+                        </td>
                         @if (!compact)
                         {
                             <td class="text-nowrap num">

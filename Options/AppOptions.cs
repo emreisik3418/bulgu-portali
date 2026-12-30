@@ -108,7 +108,7 @@ public class LookupOptions
     public List<string> Platforms { get; set; } = new();
     public List<string> Priorities { get; set; } = new();
 
-    /// <summary>Ürünler ve her ürünün bileşenleri. Bileşen listesi seçilen ürüne göre süzülür.</summary>
+    /// <summary>Sayfalar ve her sayfanın bileşenleri (eski adıyla "ürün"). Bileşen listesi seçilen sayfaya göre süzülür.</summary>
     public List<ProductOption> Products { get; set; } = new();
 }
 

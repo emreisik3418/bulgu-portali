@@ -473,3 +473,14 @@ th.is-filtered .funnel { opacity: 1; fill: currentColor; fill-opacity: .25; }
 .chip-remove span[aria-hidden] { font-size: .75rem; opacity: .7; }
 
 .finding-table tr.no-rows td { color: var(--muted); text-align: center; padding: 2.5rem 1rem; }
+
+/* ---------- Sorumlu seçimi (çoklu) ---------- */
+.assignee-picker .member-list { max-height: 240px; }
+.member-row:has(input:checked) { background: var(--pine-tint); }
+.member-row:has(input:checked) .name { color: var(--pine-hover); }
+.assignee-chips { display: flex; flex-wrap: wrap; gap: .4rem; margin-bottom: .5rem; }
+.assignee-chips:empty { display: none; }
+.chip-x { border: 0; background: none; padding: 0 0 0 .15rem; color: inherit; opacity: .65; font-size: .75rem; line-height: 1; }
+.chip-x:hover { opacity: 1; }
+.assignee-cell .more { display: inline-block; margin-left: .3rem; padding: 0 .45rem; border-radius: 999px; background: var(--surface-sunk); border: 1px solid var(--line); color: var(--muted); font-size: .78rem; }
+.assignee-line + .assignee-line { margin-top: .35rem; }

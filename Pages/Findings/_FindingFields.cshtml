@@ -1,11 +1,17 @@
 @model BulguPortal.Pages.Findings.FindingInput
 @{
     var lookups = (BulguPortal.Services.Settings.LookupSettings?)ViewData["Lookups"] ?? new BulguPortal.Services.Settings.LookupSettings();
-    var units = lookups.Units;
     var maxMb = ViewData["MaxFileSizeMb"] ?? 5;
     var assigneeOptions = ViewData["AssigneeOptions"] as IReadOnlyList<UserRef>;
     var assigneeGroup = ViewData["AssigneeGroup"] as string;
-    var currentAssignee = ViewData["CurrentAssignee"] as UserRef;
+    var currentAssignees = ViewData["CurrentAssignees"] as IReadOnlyList<UserRef> ?? Array.Empty<UserRef>();
+    var selectedNames = Model.AssigneeUserNames.Where(n => !string.IsNullOrWhiteSpace(n)).ToList();
+    bool IsSelected(string userName) => selectedNames.Contains(userName, StringComparer.OrdinalIgnoreCase);
+    // Seçili olup listede (grupta) olmayan mevcut sorumlular da gösterilir
+    var extraSelected = assigneeOptions is null ? new List<UserRef>() :
+        currentAssignees.Where(c => !assigneeOptions.Any(o => o.Is(c.UserName))).ToList();
+    // Arama modunda seçili kişilerin görünen adları
+    string NameOf(string userName) => currentAssignees.FirstOrDefault(u => u.Is(userName))?.ToString() ?? userName;
 
     // Düzenlemede, listeden kaldırılmış eski bir değer seçili kalabilsin.
     IEnumerable<string> With(IEnumerable<string> list, string? current) =>
@@ -71,51 +77,63 @@
         </select>
         <span asp-validation-for="Priority" class="text-danger small"></span>
     </div>
-    <div class="col-md-4">
-        <label asp-for="Risk" class="form-label"></label>
-        <select asp-for="Risk" class="form-select">
-            @foreach (var r in Enum.GetValues<RiskLevel>()) { <option value="@r">@r.ToDisplay()</option> }
-        </select>
-    </div>
+</div>
 
-    <div class="col-md-4">
-        <label asp-for="Unit" class="form-label"></label>
-        <select asp-for="Unit" class="form-select">
-            <option value="">Seçin…</option>
-            @foreach (var u in With(units, Model.Unit)) { <option value="@u">@u</option> }
-        </select>
-        <span asp-validation-for="Unit" class="text-danger small"></span>
-    </div>
-    <div class="col-md-8">
-        <label asp-for="AssigneeUserName" class="form-label"></label>
-        @if (assigneeOptions is not null)
+<div class="mb-3">
+    <label class="form-label" id="assigneeLabel">Sorumlular</label>
+    @if (assigneeOptions is not null)
+    {
+        <div class="assignee-picker" data-assignee-picker>
+            <div class="member-tools">
+                <span><span class="num" data-selected-count>@(assigneeOptions.Count(o => IsSelected(o.UserName)) + extraSelected.Count(e => IsSelected(e.UserName)))</span> kişi seçili</span>
+                <input class="form-control form-control-sm ms-auto" type="search" placeholder="Kişi ara" data-member-filter aria-label="Sorumlularda ara" />
+            </div>
+            <div class="member-list" role="group" aria-labelledby="assigneeLabel">
+                @foreach (var u in extraSelected.Concat(assigneeOptions))
+                {
+                    var isExtra = extraSelected.Contains(u);
+                    <label class="member-row" data-member="@u.DisplayName @u.UserName">
+                        <input class="form-check-input" type="checkbox" name="Input.AssigneeUserNames" value="@u.UserName" checked="@IsSelected(u.UserName)" />
+                        <span>
+                            <span class="name d-block">@u.DisplayName</span>
+                            <span class="sub">@(isExtra ? "sorumlu listesinde değil" : string.IsNullOrEmpty(u.Email) ? u.UserName : u.Email)</span>
+                        </span>
+                    </label>
+                }
+            </div>
+        </div>
+        <div class="form-text">@assigneeGroup grubunun üyeleri listeleniyor; birden fazla kişi seçebilirsiniz.</div>
+    }
+    else
+    {
+        <div class="assignee-search" data-assignee-search data-field="Input.AssigneeUserNames">
+            <div class="assignee-chips" data-chips>
+                @foreach (var n in selectedNames)
+                {
+                    <span class="chip chip-remove" data-chip>
+                        @NameOf(n)
+                        <input type="hidden" name="Input.AssigneeUserNames" value="@n" />
+                        <button type="button" class="chip-x" aria-label="@NameOf(n) kişisini çıkar">✕</button>
+                    </span>
+                }
+            </div>
+            <div class="input-group">
+                <input class="form-control" list="userOptions" autocomplete="off" placeholder="İsim yazarak arayın, listeden seçin"
+                       data-user-search="@Url.Content("~/api/users")" aria-labelledby="assigneeLabel" />
+                <button class="btn btn-outline-primary" type="button" data-add-assignee>Ekle</button>
+            </div>
+            <datalist id="userOptions"></datalist>
+        </div>
+        @if (!string.IsNullOrWhiteSpace(assigneeGroup))
         {
-            <select asp-for="AssigneeUserName" class="form-select">
-                <option value="">Seçin…</option>
-                @foreach (var u in assigneeOptions)
-                {
-                    <option value="@u.UserName">@u.DisplayName@(string.IsNullOrEmpty(u.Email) ? "" : $" ({u.Email})")</option>
-                }
-                @if (currentAssignee is not null && !assigneeOptions.Any(u => u.Is(currentAssignee.UserName)))
-                {
-                    <option value="@currentAssignee.UserName">@currentAssignee.DisplayName (sorumlu listesinde değil)</option>
-                }
-            </select>
-            <div class="form-text">@assigneeGroup grubunun üyeleri listeleniyor.</div>
+            <div class="form-text text-warning-emphasis">@assigneeGroup grubunun üyeleri okunamadı; isimle arayabilirsiniz.</div>
         }
         else
         {
-            <input asp-for="AssigneeUserName" class="form-control" list="userOptions" autocomplete="off"
-                   placeholder="İsim yazarak arayın"
-                   data-user-search="@Url.Content("~/api/users")" />
-            <datalist id="userOptions"></datalist>
-            @if (!string.IsNullOrWhiteSpace(assigneeGroup))
-            {
-                <div class="form-text text-warning-emphasis">@assigneeGroup grubunun üyeleri okunamadı; isimle arayabilirsiniz.</div>
-            }
+            <div class="form-text">Kişiyi bulup Ekle'ye basın; birden fazla kişi ekleyebilirsiniz.</div>
         }
-        <span asp-validation-for="AssigneeUserName" class="text-danger small"></span>
-    </div>
+    }
+    <span asp-validation-for="AssigneeUserNames" class="text-danger small"></span>
 </div>
 
 <div class="mb-3 rich-field">

@@ -27,8 +27,9 @@ public class FindingInput
     [Display(Name = "Platform")]
     public string? Platform { get; set; }
 
-    [Required(ErrorMessage = "Ürün seçin.")]
-    [Display(Name = "Ürün")]
+    /// <summary>Arayüzde "Sayfa" (değerler Ayarlar → Sayfalar ve bileşenler).</summary>
+    [Required(ErrorMessage = "Sayfa seçin.")]
+    [Display(Name = "Sayfa")]
     public string? Product { get; set; }
 
     [Display(Name = "Bileşen")]
@@ -38,15 +39,8 @@ public class FindingInput
     [Display(Name = "Öncelik")]
     public string? Priority { get; set; }
 
-    [Required(ErrorMessage = "Birim seçin.")]
-    [Display(Name = "Birim")]
-    public string Unit { get; set; } = "";
-
-    [Display(Name = "Risk")]
-    public RiskLevel Risk { get; set; } = RiskLevel.Orta;
-
-    [Display(Name = "Sorumlu")]
-    public string? AssigneeUserName { get; set; }
+    [Display(Name = "Sorumlular")]
+    public List<string> AssigneeUserNames { get; set; } = new();
 
     public static FindingInput From(Finding f) => new()
     {
@@ -57,9 +51,7 @@ public class FindingInput
         Product = f.Product,
         Component = f.Component,
         Priority = f.Priority,
-        Unit = f.Unit,
-        Risk = f.Risk,
-        AssigneeUserName = f.Assignee?.UserName
+        AssigneeUserNames = f.Assignees.Select(u => u.UserName).ToList()
     };
 
     public void ApplyTo(Finding f)
@@ -70,12 +62,10 @@ public class FindingInput
         f.Product = Product;
         f.Component = string.IsNullOrWhiteSpace(Component) ? null : Component;
         f.Priority = Priority;
-        f.Unit = Unit;
-        f.Risk = Risk;
     }
 
     /// <summary>
-    /// Seçilen değerlerin ayar listelerinde olduğunu ve bileşenin ürüne ait olduğunu kontrol eder.
+    /// Seçilen değerlerin ayar listelerinde olduğunu ve bileşenin sayfaya ait olduğunu kontrol eder.
     /// Düzenlemede, listeden sonradan kaldırılmış eski değerler kabul edilir.
     /// </summary>
     public void ValidateLookups(LookupSettings o, ModelStateDictionary ms, Finding? existing = null)
@@ -83,8 +73,7 @@ public class FindingInput
         Check(ms, nameof(IssueType), IssueType, o.IssueTypes, existing?.IssueType, "tip");
         Check(ms, nameof(Platform), Platform, o.Platforms, existing?.Platform, "platform");
         Check(ms, nameof(Priority), Priority, o.Priorities, existing?.Priority, "öncelik");
-        Check(ms, nameof(Unit), Unit, o.Units, existing?.Unit, "birim");
-        Check(ms, nameof(Product), Product, o.Products.Select(p => p.Name).ToList(), existing?.Product, "ürün");
+        Check(ms, nameof(Product), Product, o.Products.Select(p => p.Name).ToList(), existing?.Product, "sayfa");
 
         var product = o.Products.FirstOrDefault(p => p.Name == Product);
         if (product is null) return;
@@ -100,7 +89,7 @@ public class FindingInput
         else if (!product.Components.Contains(Component) &&
                  !(existing?.Product == Product && existing?.Component == Component))
         {
-            ms.AddModelError($"Input.{nameof(Component)}", "Bileşen seçilen ürüne ait değil.");
+            ms.AddModelError($"Input.{nameof(Component)}", "Bileşen seçilen sayfaya ait değil.");
         }
     }
 

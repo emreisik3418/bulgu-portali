@@ -28,7 +28,7 @@
     }
 
     var bulguActive = !string.IsNullOrWhiteSpace(fm.Q) || !string.IsNullOrWhiteSpace(fm.Type) || !string.IsNullOrWhiteSpace(fm.Product)
-                      || !string.IsNullOrWhiteSpace(fm.Platform) || !string.IsNullOrWhiteSpace(fm.Unit);
+                      || !string.IsNullOrWhiteSpace(fm.Platform);
     var statusActive = !string.IsNullOrEmpty(fm.Status);
     var assigneeActive = fm.Mine || !string.IsNullOrWhiteSpace(fm.Assignee);
 }
@@ -52,7 +52,7 @@
                             </select>
                         </div>
                         <div class="col-6">
-                            <label class="form-label" for="f-product">Ürün</label>
+                            <label class="form-label" for="f-product">Sayfa</label>
                             <select class="form-select form-select-sm" id="f-product" form="filterForm" name="product" data-autosubmit>
                                 <option value="">Tümü</option>
                                 @foreach (var v in lk.Products.Select(p => p.Name)) { <option value="@v" selected="@(fm.Product == v)">@v</option> }
@@ -65,17 +65,10 @@
                                 @foreach (var v in lk.Platforms) { <option value="@v" selected="@(fm.Platform == v)">@v</option> }
                             </select>
                         </div>
-                        <div class="col-6">
-                            <label class="form-label" for="f-unit">Birim</label>
-                            <select class="form-select form-select-sm" id="f-unit" form="filterForm" name="unit" data-autosubmit>
-                                <option value="">Tümü</option>
-                                @foreach (var v in lk.Units) { <option value="@v" selected="@(fm.Unit == v)">@v</option> }
-                            </select>
-                        </div>
                     </div>
 
                     <div class="col-filter-foot">
-                        @{ Clear("q", "type", "product", "platform", "unit"); }
+                        @{ Clear("q", "type", "product", "platform"); }
                         <button class="btn btn-primary btn-sm" type="submit" form="filterForm">Ara</button>
                     </div>
                 </div>
@@ -91,14 +84,6 @@
             </details>
         </th>
 
-        <th class="@(fm.Risk is null ? "" : "is-filtered")">
-            <details class="col-filter">
-                <summary>Risk @funnel</summary>
-                <div class="col-filter-panel" role="group" aria-label="Risk filtresi">
-                    @{ Radios("risk", fm.Risk?.ToString(), new[] { ("", "Tümü") }.Concat(Enum.GetValues<RiskLevel>().Select(r => (r.ToString(), r.ToDisplay())))); }
-                </div>
-            </details>
-        </th>
 
         <th class="@(statusActive ? "is-filtered" : "")">
             <details class="col-filter">

@@ -8,9 +8,9 @@ namespace BulguPortal.Services.Mail;
 
 /// <summary>
 /// Hangi olayda kime mail gideceğini belirler. Şablonları değiştirmek için bu sınıfı düzenleyin.
-///   - Yayınlama / aşama değişikliği → sorumlu + bulguyu açan (işlemi yapan hariç)
-///   - Yorum → sorumlu + bulguyu açan (yorumu yazan hariç)
-///   - Sorumlu değişikliği → yeni sorumlu
+///   - Yayınlama / aşama değişikliği → tüm sorumlular + bulguyu açan (işlemi yapan hariç)
+///   - Yorum → tüm sorumlular + bulguyu açan (yorumu yazan hariç)
+///   - Sorumlu ekleme → yalnızca yeni eklenen sorumlular
 /// </summary>
 public sealed class NotificationService(MailQueue queue, IOptionsMonitor<PortalOptions> portal)
 {
@@ -21,7 +21,7 @@ public sealed class NotificationService(MailQueue queue, IOptionsMonitor<PortalO
             : $"{change.Action} (aşama: {change.To.ToDisplay()})";
 
         Send(f,
-            to: [f.Assignee],
+            to: f.Assignees,
             cc: [f.CreatedBy],
             exclude: change.By,
             subject: headline,
@@ -31,24 +31,24 @@ public sealed class NotificationService(MailQueue queue, IOptionsMonitor<PortalO
 
     public void CommentAdded(Finding f, Comment c) =>
         Send(f,
-            to: [f.Assignee, f.CreatedBy],
+            to: f.Assignees.Append(f.CreatedBy),
             cc: [],
             exclude: c.Author,
             subject: "Yeni yorum",
             intro: $"<b>{Enc(c.Author.ToString())}</b> bulguya yorum yazdı.",
             note: c.Text);
 
-    public void AssigneeChanged(Finding f, UserRef actor) =>
+    /// <summary>Bulguya sonradan eklenen sorumlulara bilgi verir.</summary>
+    public void AssigneesAdded(Finding f, IEnumerable<UserRef> added, UserRef actor) =>
         Send(f,
-            to: [f.Assignee],
+            to: added,
             cc: [],
             exclude: actor,
             subject: "Size bir bulgu atandı",
             intro: $"<b>{Enc(actor.ToString())}</b> bu bulgunun sorumlusu olarak sizi atadı.",
             note: null);
 
-
-    private void Send(Finding f, UserRef?[] to, UserRef?[] cc, UserRef? exclude,
+    private void Send(Finding f, IEnumerable<UserRef?> to, IEnumerable<UserRef?> cc, UserRef? exclude,
         string subject, string intro, string? note, IEnumerable<string>? extraCc = null)
     {
         static IEnumerable<string> Emails(IEnumerable<UserRef?> users, UserRef? exclude) => users
@@ -86,13 +86,11 @@ public sealed class NotificationService(MailQueue queue, IOptionsMonitor<PortalO
         Row(sb, "Bulgu No", f.Id);
         Row(sb, "Başlık", f.Title);
         Row(sb, "Tip", f.IssueType ?? "-");
-        Row(sb, "Ürün / Bileşen", (f.Product ?? "-") + (string.IsNullOrEmpty(f.Component) ? "" : " / " + f.Component));
+        Row(sb, "Sayfa / Bileşen", (f.Product ?? "-") + (string.IsNullOrEmpty(f.Component) ? "" : " / " + f.Component));
         Row(sb, "Platform", f.Platform ?? "-");
         Row(sb, "Öncelik", f.Priority ?? "-");
-        Row(sb, "Birim", f.Unit);
-        Row(sb, "Risk", f.Risk.ToDisplay());
         Row(sb, "Aşama", f.Status.ToDisplay());
-        Row(sb, "Sorumlu", f.Assignee?.ToString() ?? "-");
+        Row(sb, f.Assignees.Count > 1 ? "Sorumlular" : "Sorumlu", f.Assignees.Count > 0 ? f.AssigneeNames : "-");
         sb.Append("</table>");
 
         sb.Append($"<p style=\"margin-top:16px\"><a href=\"{Enc(url)}\" style=\"background:#1f4e79;color:#fff;padding:8px 14px;text-decoration:none;border-radius:4px\">Bulguyu aç</a></p>");

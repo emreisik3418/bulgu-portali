@@ -144,6 +144,13 @@ public sealed class JsonFindingRepository : IFindingRepository, IDisposable
                 var f = await JsonSerializer.DeserializeAsync<Finding>(fs, JsonDefaults.Options, ct);
                 if (f is not null && !string.IsNullOrWhiteSpace(f.Id))
                 {
+                    // Tek sorumlulu eski kayıtlar sorumlu listesine taşınır.
+                    if (f.Assignee is not null)
+                    {
+                        if (!f.IsAssignee(f.Assignee.UserName)) f.Assignees.Insert(0, f.Assignee);
+                        f.Assignee = null;
+                    }
+
                     // Termin uzatma aşaması kaldırıldı: bu aşamadaki eski kayıtlar önceki aşamalarına döner.
                     if (f.Status == FindingStatus.TerminUzatmaTalebi)
                     {

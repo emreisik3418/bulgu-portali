@@ -17,12 +17,16 @@ public class Finding
     /// <summary>Editörden gelen, sunucuda temizlenmiş HTML. Eski kayıtlarda düz metin olabilir.</summary>
     public string Description { get; set; } = "";
 
+    /// <summary>Eski kayıtlar için (formdan kaldırıldı).</summary>
     public string Unit { get; set; } = "";
+
+    /// <summary>Eski kayıtlar için (formdan kaldırıldı).</summary>
     public RiskLevel Risk { get; set; } = RiskLevel.Orta;
 
     // Sınıflandırma alanları (değer listeleri appsettings.json → Lookups)
     public string? IssueType { get; set; }
     public string? Platform { get; set; }
+    /// <summary>Arayüzde "Sayfa" olarak gösterilir.</summary>
     public string? Product { get; set; }
     public string? Component { get; set; }
     public string? Priority { get; set; }
@@ -37,6 +41,11 @@ public class Finding
     public DateTime UpdatedAt { get; set; }
     public DateTime? ClosedAt { get; set; }
 
+    /// <summary>Bulgunun sorumluları (birden fazla olabilir).</summary>
+    public List<UserRef> Assignees { get; set; } = new();
+
+    /// <summary>Tek sorumlulu eski kayıtlar; yüklenirken <see cref="Assignees"/> listesine taşınır.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public UserRef? Assignee { get; set; }
 
     public string? ActionPlan { get; set; }
@@ -44,6 +53,12 @@ public class Finding
     public List<Attachment> Attachments { get; set; } = new();
     public List<Comment> Comments { get; set; } = new();
     public List<StatusChange> History { get; set; } = new();
+
+    public bool IsAssignee(string? userName) => Assignees.Any(u => u.Is(userName));
+
+    /// <summary>Sorumluların adları, virgülle ayrılmış.</summary>
+    [JsonIgnore]
+    public string AssigneeNames => string.Join(", ", Assignees.Select(u => u.ToString()));
 
     [JsonIgnore]
     public bool IsActive => Status is not (FindingStatus.Taslak or FindingStatus.Kapandi or FindingStatus.Iptal);

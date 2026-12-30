@@ -161,7 +161,7 @@ public class DetailsModel(
         Finding = f;
         Actions = workflow.GetAvailable(f, User);
         CanEdit = User.IsDenetci() && !f.IsFinished;
-        CanUpload = !f.IsFinished && (User.IsDenetci() || f.Assignee?.Is(me) == true || f.CreatedBy.Is(me));
+        CanUpload = !f.IsFinished && (User.IsDenetci() || f.IsAssignee(me) || f.CreatedBy.Is(me));
         return true;
     }
 }

@@ -53,10 +53,10 @@ public class EditModel(
 
         Input.ValidateLookups(lookups.Current, ModelState, f);
 
-        var assignee = assignees.Resolve(Input.AssigneeUserName, options, f.Assignee, ModelState);
-        if (string.IsNullOrWhiteSpace(Input.AssigneeUserName) && f.Status != FindingStatus.Taslak)
+        var selected = assignees.Resolve(Input.AssigneeUserNames, options, f.Assignees, ModelState);
+        if (Input.AssigneeUserNames.All(string.IsNullOrWhiteSpace) && f.Status != FindingStatus.Taslak)
         {
-            ModelState.AddModelError("Input.AssigneeUserName", "Yayınlanmış bir bulgunun sorumlusu boş bırakılamaz.");
+            ModelState.AddModelError("Input.AssigneeUserNames", "Yayınlanmış bir bulguda en az bir sorumlu kalmalı.");
         }
 
         var description = Input.Description ?? "";
@@ -68,7 +68,8 @@ public class EditModel(
         if (!ModelState.IsValid) return Page();
 
         var actor = directory.FromPrincipal(User);
-        var assigneeChanged = !(assignee?.UserName ?? "").Equals(f.Assignee?.UserName ?? "", StringComparison.OrdinalIgnoreCase);
+        var addedPeople = selected.Where(u => !f.IsAssignee(u.UserName)).ToList();
+        var removedPeople = f.Assignees.Where(u => !selected.Any(s => s.Is(u.UserName))).ToList();
 
         // Yeni yapıştırılan görseller kaydedilir; açıklamadan çıkarılan eski görseller silinir.
         var (html, added) = await richText.StoreInlineImagesAsync(id, description, images, actor, Request.PathBase.Value ?? "", ct);
@@ -80,12 +81,14 @@ public class EditModel(
             var updated = await repository.UpdateAsync(id, x =>
             {
                 var notes = new List<string>();
-                if (assigneeChanged)
-                    notes.Add($"Sorumlu {x.Assignee?.ToString() ?? "-"} → {assignee?.ToString() ?? "-"}");
+                if (addedPeople.Count > 0)
+                    notes.Add($"Sorumlu eklendi: {string.Join(", ", addedPeople)}");
+                if (removedPeople.Count > 0)
+                    notes.Add($"Sorumlu çıkarıldı: {string.Join(", ", removedPeople)}");
 
                 Input.ApplyTo(x);
                 x.Description = html;
-                x.Assignee = assignee;
+                x.Assignees = selected;
 
                 removed = x.Attachments.Where(a => a.Inline && !referenced.Contains(a.Id)).ToList();
                 x.Attachments.RemoveAll(a => a.Inline && !referenced.Contains(a.Id));
@@ -104,8 +107,8 @@ public class EditModel(
 
             foreach (var a in removed) attachments.Delete(id, a);
 
-            if (assigneeChanged && updated.Status != FindingStatus.Taslak)
-                notifications.AssigneeChanged(updated, actor);
+            if (addedPeople.Count > 0 && updated.Status != FindingStatus.Taslak)
+                notifications.AssigneesAdded(updated, addedPeople, actor);
 
             TempData["Message"] = "Bulgu güncellendi.";
             return RedirectToPage("Details", new { id });
@@ -125,7 +128,7 @@ public class EditModel(
         ViewData["MaxFileSizeMb"] = storage.Value.MaxFileSizeMb;
         ViewData["AssigneeOptions"] = options;
         ViewData["AssigneeGroup"] = assignees.Group;
-        ViewData["CurrentAssignee"] = Finding?.Assignee;
+        ViewData["CurrentAssignees"] = Finding?.Assignees;
         return options;
     }
 

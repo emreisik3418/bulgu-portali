@@ -33,7 +33,6 @@
                 {
                     <span class="badge prio">Öncelik: @f.Priority</span>
                 }
-                <span class="badge risk @f.Risk.CssClass()">Risk: @f.Risk.ToDisplay()</span>
             </div>
         </div>
         <div class="d-flex gap-2">
@@ -170,16 +169,23 @@
         <div class="card mb-4">
             <div class="card-body">
                 <dl class="info-list">
-                    <dt>Sorumlu</dt>
+                    <dt>@(f.Assignees.Count > 1 ? "Sorumlular" : "Sorumlu")</dt>
                     <dd>
-                        @(f.Assignee?.ToString() ?? "–")
-                        @if (!string.IsNullOrEmpty(f.Assignee?.Email))
+                        @if (f.Assignees.Count == 0)
                         {
-                            <span class="d-block small text-muted">@f.Assignee.Email</span>
+                            <span>–</span>
+                        }
+                        @foreach (var a in f.Assignees)
+                        {
+                            <div class="assignee-line">
+                                @a
+                                @if (!string.IsNullOrEmpty(a.Email))
+                                {
+                                    <span class="d-block small text-muted">@a.Email</span>
+                                }
+                            </div>
                         }
                     </dd>
-                    <dt>Birim</dt>
-                    <dd>@(string.IsNullOrEmpty(f.Unit) ? "–" : f.Unit)</dd>
                     <dt>Açan</dt>
                     <dd>@f.CreatedBy</dd>
                     <dt>Açılış</dt>

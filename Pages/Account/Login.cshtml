@@ -14,10 +14,10 @@
 
         <div>
             <h2>Her bulgu, açıldığı andan kapanana kadar görünür.</h2>
-            <p>Çalışma grubu bulguyu açar, sorumlusu aksiyon alır, birlikte doğrulanıp kapatılır.</p>
-            <ol class="rail animate" style="--steps:5" aria-hidden="true">
+            <p>Çalışma grubu bulguyu açar, sorumlular üzerinde çalışıp onaya gönderir, açan kişi onaylayıp kapatır.</p>
+            <ol class="rail animate" style="--steps:4" aria-hidden="true">
                 @{
-                    var steps = new[] { ("acik", "Açık"), ("plan", "Aksiyon planı"), ("cozum", "Çözümde"), ("dogrulama", "Doğrulamada"), ("kapandi", "Kapandı") };
+                    var steps = new[] { ("acik", "Açık"), ("cozum", "Çalışılıyor"), ("dogrulama", "Onayda"), ("kapandi", "Kapandı") };
                     for (var i = 0; i < steps.Length; i++)
                     {
                         <li class="rail-step is-done" data-st="@steps[i].Item1" style="--i:@i">

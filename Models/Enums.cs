@@ -4,9 +4,9 @@ public enum FindingStatus
 {
     Taslak,
     Acik,
-    AksiyonPlani,
-    Cozumde,
-    Dogrulamada,
+    AksiyonPlani,  // kullanılmıyor; eski kayıtlar açılışta "Çalışılıyor"a taşınır
+    Cozumde,       // arayüzde "Çalışılıyor"
+    Dogrulamada,   // arayüzde "Onayda" (talebi açanın onayını bekler)
     TerminUzatmaTalebi, // kullanılmıyor; eski kayıtlar açılışta önceki aşamaya taşınır
     Kapandi,
     Iptal
@@ -25,10 +25,10 @@ public static class EnumDisplay
     public static string ToDisplay(this FindingStatus status) => status switch
     {
         FindingStatus.Taslak => "Taslak",
-        FindingStatus.Acik => "Açık / Atandı",
-        FindingStatus.AksiyonPlani => "Aksiyon Planı Girildi",
-        FindingStatus.Cozumde => "Çözümde",
-        FindingStatus.Dogrulamada => "Doğrulamada",
+        FindingStatus.Acik => "Açık",
+        FindingStatus.AksiyonPlani => "Çalışılıyor",
+        FindingStatus.Cozumde => "Çalışılıyor",
+        FindingStatus.Dogrulamada => "Onayda",
         FindingStatus.TerminUzatmaTalebi => "Termin Uzatma Talebi",
         FindingStatus.Kapandi => "Kapandı",
         FindingStatus.Iptal => "İptal",

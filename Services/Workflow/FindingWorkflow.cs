@@ -7,9 +7,8 @@ namespace BulguPortal.Services.Workflow;
 public enum WorkflowAction
 {
     Yayinla,
-    AksiyonPlaniGir,
-    CozumeBasla,
-    DogrulamayaGonder,
+    CalismayaBasla,
+    OnayaGonder,
     Kapat,
     GeriGonder,
     IptalEt
@@ -22,7 +21,6 @@ public sealed record ActionDefinition(
     FindingStatus[] From,
     Func<Finding, ClaimsPrincipal, bool> CanExecute,
     bool RequiresNote = false,
-    bool RequiresActionPlan = false,
     string ButtonClass = "btn-primary",
     string? NotePrompt = null);
 
@@ -30,48 +28,50 @@ public sealed class WorkflowInput
 {
     public WorkflowAction Action { get; set; }
     public string? Note { get; set; }
-    public string? ActionPlan { get; set; }
 }
 
 /// <summary>
 /// Bulgu aşamaları ve kimin hangi geçişi yapabileceği burada tanımlıdır.
 ///
-///   Taslak ──Yayınla──▶ Açık ──Aksiyon planı──▶ Aksiyon Planı ──▶ Çözümde ──▶ Doğrulamada ──Kapat──▶ Kapandı
-///                                                                  ▲               │
-///                                                                  └──Geri gönder──┘
+///   Taslak ──Yayınla──▶ Açık ──Çalışmaya başla──▶ Çalışılıyor ──Onaya gönder──▶ Onayda ──Onayla──▶ Kapandı
+///                         └──────────── Onaya gönder ─────────────┘                 │
+///                                                      Çalışılıyor ◀──Geri gönder───┘
 ///   Kapanmamış her aşama ──İptal──▶ İptal
+///
+/// Kimler:
+///   Yayınla, İptal              → denetçi
+///   Çalışmaya başla, Onaya gönder → bulgunun sorumluları (denetçi de yapabilir)
+///   Onayla ve kapat, Geri gönder → bulguyu açan kişi (açan ayrıldıysa admin)
+///
+/// Not: Enum adları eski kayıtlarla uyum için korunmuştur: Cozumde = "Çalışılıyor", Dogrulamada = "Onayda".
 /// </summary>
 public sealed class FindingWorkflow
 {
     private static readonly FindingStatus[] NotFinished =
         Enum.GetValues<FindingStatus>().Where(s => s is not (FindingStatus.Kapandi or FindingStatus.Iptal)).ToArray();
 
-    private static bool IsAssignee(Finding f, ClaimsPrincipal u) => f.IsAssignee(u.GetUserName());
     private static bool IsAuditor(Finding f, ClaimsPrincipal u) => u.IsDenetci();
-    private static bool AssigneeOrAuditor(Finding f, ClaimsPrincipal u) => IsAssignee(f, u) || u.IsDenetci();
+    private static bool AssigneeOrAuditor(Finding f, ClaimsPrincipal u) => f.IsAssignee(u.GetUserName()) || u.IsDenetci();
+    private static bool IsOpener(Finding f, ClaimsPrincipal u) => f.CreatedBy.Is(u.GetUserName()) || u.IsAdmin();
 
     public IReadOnlyList<ActionDefinition> Definitions { get; } =
     [
-        new(WorkflowAction.Yayinla, "Yayınla ve sorumluya ata", "Yayınlandı ve atandı",
+        new(WorkflowAction.Yayinla, "Yayınla ve sorumlulara ata", "Yayınlandı ve atandı",
             [FindingStatus.Taslak], IsAuditor),
 
-        new(WorkflowAction.AksiyonPlaniGir, "Aksiyon planı gir / güncelle", "Aksiyon planı girildi",
-            [FindingStatus.Acik, FindingStatus.AksiyonPlani], AssigneeOrAuditor, RequiresActionPlan: true),
+        new(WorkflowAction.CalismayaBasla, "Çalışmaya başla", "Çalışmaya başlandı",
+            [FindingStatus.Acik], AssigneeOrAuditor, ButtonClass: "btn-outline-primary"),
 
-        new(WorkflowAction.CozumeBasla, "Çözüm çalışmasına başla", "Çözüm çalışmasına başlandı",
-            [FindingStatus.AksiyonPlani], AssigneeOrAuditor, ButtonClass: "btn-outline-primary"),
+        new(WorkflowAction.OnayaGonder, "Tamamlandı, onaya gönder", "Onaya gönderildi",
+            [FindingStatus.Acik, FindingStatus.Cozumde], AssigneeOrAuditor, RequiresNote: true,
+            ButtonClass: "btn-primary", NotePrompt: "Yapılan çalışmayı açıklayın (kanıt görsellerini ayrıca yükleyebilirsiniz)"),
 
-        new(WorkflowAction.DogrulamayaGonder, "Tamamlandı, doğrulamaya gönder", "Doğrulamaya gönderildi",
-            [FindingStatus.AksiyonPlani, FindingStatus.Cozumde], AssigneeOrAuditor, RequiresNote: true,
-            ButtonClass: "btn-success", NotePrompt: "Yapılan çalışmayı açıklayın (kanıt görsellerini ayrıca yükleyebilirsiniz)"),
+        new(WorkflowAction.Kapat, "Onayla ve kapat", "Onaylandı ve kapatıldı",
+            [FindingStatus.Dogrulamada], IsOpener, ButtonClass: "btn-success"),
 
-        new(WorkflowAction.Kapat, "Doğrula ve kapat", "Doğrulandı ve kapatıldı",
-            [FindingStatus.Dogrulamada], IsAuditor, ButtonClass: "btn-success"),
-
-        new(WorkflowAction.GeriGonder, "Yetersiz, çözüme geri gönder", "Çözüme geri gönderildi",
-            [FindingStatus.Dogrulamada], IsAuditor, RequiresNote: true, ButtonClass: "btn-outline-danger",
+        new(WorkflowAction.GeriGonder, "Onaylama, geri gönder", "Onaylanmadı, geri gönderildi",
+            [FindingStatus.Dogrulamada], IsOpener, RequiresNote: true, ButtonClass: "btn-outline-danger",
             NotePrompt: "Neyin eksik olduğunu yazın"),
-
 
         new(WorkflowAction.IptalEt, "Bulguyu iptal et", "İptal edildi",
             NotFinished, IsAuditor, RequiresNote: true, ButtonClass: "btn-outline-secondary",
@@ -97,9 +97,6 @@ public sealed class FindingWorkflow
         if (def.RequiresNote && string.IsNullOrWhiteSpace(input.Note))
             errors.Add($"{def.NotePrompt ?? "Açıklama"} alanı zorunludur.");
 
-        if (def.RequiresActionPlan && string.IsNullOrWhiteSpace(input.ActionPlan))
-            errors.Add("Aksiyon planı boş olamaz.");
-
         if (input.Action == WorkflowAction.Yayinla && f.Assignees.Count == 0)
             errors.Add("Yayınlamadan önce bulguya en az bir sorumlu atayın (Düzenle).");
 
@@ -111,40 +108,19 @@ public sealed class FindingWorkflow
     {
         var def = Get(input.Action);
         var from = f.Status;
-        string? note = input.Note?.Trim();
 
-        switch (input.Action)
+        f.Status = input.Action switch
         {
-            case WorkflowAction.Yayinla:
-                f.Status = FindingStatus.Acik;
-                break;
+            WorkflowAction.Yayinla => FindingStatus.Acik,
+            WorkflowAction.CalismayaBasla or WorkflowAction.GeriGonder => FindingStatus.Cozumde,
+            WorkflowAction.OnayaGonder => FindingStatus.Dogrulamada,
+            WorkflowAction.Kapat => FindingStatus.Kapandi,
+            WorkflowAction.IptalEt => FindingStatus.Iptal,
+            _ => f.Status
+        };
+        if (f.Status is FindingStatus.Kapandi or FindingStatus.Iptal) f.ClosedAt = now;
 
-            case WorkflowAction.AksiyonPlaniGir:
-                f.ActionPlan = input.ActionPlan!.Trim();
-                f.Status = FindingStatus.AksiyonPlani;
-                note = string.IsNullOrWhiteSpace(note) ? f.ActionPlan : note;
-                break;
-
-            case WorkflowAction.CozumeBasla:
-            case WorkflowAction.GeriGonder:
-                f.Status = FindingStatus.Cozumde;
-                break;
-
-            case WorkflowAction.DogrulamayaGonder:
-                f.Status = FindingStatus.Dogrulamada;
-                break;
-
-            case WorkflowAction.Kapat:
-                f.Status = FindingStatus.Kapandi;
-                f.ClosedAt = now;
-                break;
-
-            case WorkflowAction.IptalEt:
-                f.Status = FindingStatus.Iptal;
-                f.ClosedAt = now;
-                break;
-        }
-
+        var note = input.Note?.Trim();
         var change = new StatusChange
         {
             At = now,

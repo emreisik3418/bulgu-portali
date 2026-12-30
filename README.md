@@ -21,18 +21,26 @@ ASP.NET Core 8 (Razor Pages), Windows/AD girişi, JSON dosya deposu, klasörde g
 | Rol | Kim | Yetkiler |
 |---|---|---|
 | Admin | `Roles:AdminGroups` / `AdminUsers` | Denetçinin tüm yetkileri + Ayarlar sayfası |
-| Denetçi | `Roles:DenetciGroups` / `DenetciUsers` | Bulgu açma, düzenleme, sorumlu değiştirme, doğrulama, kapatma, iptal |
-| Sorumlu | Bulguya atanan kişi | Aksiyon planı girme, çözüm, doğrulamaya gönderme, görsel yükleme |
+| Denetçi | `Roles:DenetciGroups` / `DenetciUsers` | Bulgu açma, düzenleme, sorumlu değiştirme, yayınlama, iptal; açtığı bulguları onaylayıp kapatma |
+| Sorumlu | Bulguya atanan kişiler | Çalışmaya başlama, onaya gönderme, görsel yükleme |
 | Diğer domain kullanıcıları | Herkes | Tüm bulguları görme, yorum yazma |
 
 ## Aşamalar
 
 ```
-Taslak ─Yayınla─▶ Açık/Atandı ─Aksiyon planı─▶ Aksiyon Planı ─▶ Çözümde ─▶ Doğrulamada ─Kapat─▶ Kapandı
-                                                                  ▲              │
-                                                                  └─Geri gönder──┘
+Taslak ─Yayınla─▶ Açık ─Çalışmaya başla─▶ Çalışılıyor ─Onaya gönder─▶ Onayda ─Onayla ve kapat─▶ Kapandı
+                   └───────────── Onaya gönder ─────────────┘              │
+                                             Çalışılıyor ◀─Geri gönder─────┘
 Kapanmamış her aşama ─İptal─▶ İptal
 ```
+
+| İşlem | Kim yapar |
+|---|---|
+| Yayınla, İptal | Denetçi |
+| Çalışmaya başla, Onaya gönder | Bulgunun sorumluları (denetçi de yapabilir) |
+| Onayla ve kapat, Geri gönder | Bulguyu açan kişi (açan kişi ayrıldıysa admin) |
+
+Onaya gönderilen bulgu için bulguyu açan kişiye "Onayınızı bekliyor" maili gider; ana sayfada "Onayınızı bekleyenler" listesinde görünür.
 
 Geçişler ve yetkiler tek yerde tanımlıdır: `Services/Workflow/FindingWorkflow.cs`.
 

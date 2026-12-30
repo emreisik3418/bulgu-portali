@@ -19,17 +19,19 @@
     <h2 id="flowTitle" class="visually-hidden">Aşamalara göre bulgular</h2>
     <p class="rail-caption">Bir aşamaya tıklayarak o aşamadaki bulguları listeleyin.</p>
     <partial name="_StageRail" model="new StageRailModel { Counts = Model.StageCounts, Links = true, Animate = true }" />
-    <p class="summary-line">
-        @if (Model.AssignedToMeCount > 0)
+    @{
+        // Cümleler tek boşlukla birleştirilir; sayılar kalın yazılır.
+        var parts = new List<string>
         {
-            <text>Size atanmış <strong>@Model.AssignedToMeCount</strong> açık bulgu var.</text>
-        }
-        else
-        {
-            <text>Size atanmış açık bulgu yok.</text>
-        }
-        Bu ay <strong>@Model.OpenedThisMonthCount</strong> bulgu açıldı, <strong>@Model.ClosedThisMonthCount</strong> bulgu kapandı.
-    </p>
+            Model.AssignedToMeCount > 0
+                ? $"Size atanmış <strong>{Model.AssignedToMeCount}</strong> açık bulgu var."
+                : "Size atanmış açık bulgu yok."
+        };
+        if (Model.WaitingVerification.Count > 0)
+            parts.Add($"Onayınızı bekleyen <strong>{Model.WaitingVerification.Count}</strong> bulgu var.");
+        parts.Add($"Bu ay <strong>{Model.OpenedThisMonthCount}</strong> bulgu açıldı, <strong>{Model.ClosedThisMonthCount}</strong> bulgu kapandı.");
+    }
+    <p class="summary-line">@Html.Raw(string.Join(" ", parts))</p>
 </section>
 
 <div class="card mb-4">
@@ -43,7 +45,7 @@
 <div class="row g-4">
     <div class="col-12">
         <div class="card h-100">
-            <div class="card-header">Doğrulama bekleyenler<span class="count">@Model.WaitingVerification.Count</span></div>
+            <div class="card-header">Onayınızı bekleyenler<span class="count">@Model.WaitingVerification.Count</span></div>
             <div class="card-body"><partial name="_FindingTable" model="Model.WaitingVerification" view-data='new ViewDataDictionary(ViewData) { ["Compact"] = true }' /></div>
         </div>
     </div>

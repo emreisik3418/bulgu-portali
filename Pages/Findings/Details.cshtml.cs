@@ -16,7 +16,6 @@ public class WorkflowForm
 {
     public WorkflowAction Action { get; set; }
     public string? Note { get; set; }
-    public string? ActionPlan { get; set; }
 }
 
 public class DetailsModel(
@@ -51,7 +50,7 @@ public class DetailsModel(
         return Page();
     }
 
-    /// <summary>Aşama geçişi (aksiyon planı, doğrulamaya gönder, kapat, uzatma vb.).</summary>
+    /// <summary>Aşama geçişi (çalışmaya başla, onaya gönder, onayla/geri gönder, iptal).</summary>
     public async Task<IActionResult> OnPostActionAsync(string id, CancellationToken ct)
     {
         if (!await LoadAsync(id)) return NotFound();
@@ -59,8 +58,7 @@ public class DetailsModel(
         var input = new WorkflowInput
         {
             Action = Wf.Action,
-            Note = Wf.Note?.Trim(),
-            ActionPlan = Wf.ActionPlan?.Trim()
+            Note = Wf.Note?.Trim()
         };
 
         var errors = workflow.Validate(Finding, User, input);

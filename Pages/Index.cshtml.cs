@@ -41,8 +41,9 @@ public class IndexModel(IFindingRepository repository) : PageModel
             .Where(f => f.IsAssignee(me) || f.CreatedBy.Is(me))
             .OrderBy(f => f.CreatedAt).ToList();
 
-        WaitingVerification = active.Where(f => f.Status == FindingStatus.Dogrulamada)
-            .OrderBy(f => f.UpdatedAt).Take(15).ToList();
+        // Talebi açan kişinin onayını bekleyenler (en eski önce)
+        WaitingVerification = active.Where(f => f.Status == FindingStatus.Dogrulamada && f.CreatedBy.Is(me))
+            .OrderBy(f => f.UpdatedAt).ToList();
 
         Recent = all.Where(f => f.Status != FindingStatus.Taslak)
             .OrderByDescending(f => f.CreatedAt).Take(15).ToList();

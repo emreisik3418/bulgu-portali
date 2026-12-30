@@ -84,7 +84,7 @@ public class IndexModel(IFindingRepository repository, LookupStore lookups) : Pa
     {
         var items = await QueryAsync();
         var sb = new StringBuilder();
-        sb.AppendLine(string.Join(';', new[] { "Bulgu No", "Başlık", "Açıklama", "Tip", "Sayfa", "Bileşen", "Platform", "Öncelik", "Aşama", "Sorumlular", "Sorumlu e-postaları", "Açan", "Açılış", "Açık kalma (gün)", "Aksiyon Planı", "Kapanış" }.Select(Csv)));
+        sb.AppendLine(string.Join(';', new[] { "Bulgu No", "Başlık", "Açıklama", "Tip", "Sayfa", "Bileşen", "Platform", "Öncelik", "Aşama", "Sorumlular", "Sorumlu e-postaları", "Açan", "Açılış", "Açık kalma (gün)", "Kapanış" }.Select(Csv)));
 
         var now = DateTime.Now;
         foreach (var f in items)
@@ -95,7 +95,7 @@ public class IndexModel(IFindingRepository repository, LookupStore lookups) : Pa
                 f.IssueType ?? "", f.Product ?? "", f.Component ?? "", f.Platform ?? "", f.Priority ?? "", f.Status.ToDisplay(),
                 f.AssigneeNames, string.Join(", ", f.Assignees.Select(u => u.Email).Where(e => !string.IsNullOrEmpty(e))), f.CreatedBy.ToString(),
                 f.CreatedAt.ToString("dd.MM.yyyy"), f.Status == FindingStatus.Taslak ? "" : f.AgeDays(now).ToString(),
-                f.ActionPlan ?? "", f.ClosedAt?.ToString("dd.MM.yyyy") ?? ""
+                f.ClosedAt?.ToString("dd.MM.yyyy") ?? ""
             }.Select(Csv)));
         }
 

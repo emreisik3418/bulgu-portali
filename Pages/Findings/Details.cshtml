@@ -66,6 +66,7 @@
 
         @if (!string.IsNullOrWhiteSpace(f.ActionPlan))
         {
+            @* Eski kayıtlarda girilmiş aksiyon planı (adım kaldırıldı) *@
             <div class="card mb-4">
                 <div class="card-header">Aksiyon planı</div>
                 <div class="card-body pre-wrap">@f.ActionPlan</div>
@@ -150,11 +151,6 @@
                                 <input type="hidden" name="Version" value="@f.Version" />
                                 <input type="hidden" name="Wf.Action" value="@a.Action" />
 
-                                @if (a.RequiresActionPlan)
-                                {
-                                    <label class="form-label small">Aksiyon planı</label>
-                                    <textarea class="form-control form-control-sm mb-2" name="Wf.ActionPlan" rows="4" required>@f.ActionPlan</textarea>
-                                }
                                 <label class="form-label small">@(a.NotePrompt ?? "Açıklama")@(a.RequiresNote ? "" : " (isteğe bağlı)")</label>
                                 <textarea class="form-control form-control-sm mb-2" name="Wf.Note" rows="2" required="@a.RequiresNote"></textarea>
 

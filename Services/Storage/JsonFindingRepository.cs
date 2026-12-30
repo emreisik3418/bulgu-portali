@@ -151,6 +151,9 @@ public sealed class JsonFindingRepository : IFindingRepository, IDisposable
                         f.Assignee = null;
                     }
 
+                    // "Aksiyon planı" aşaması kaldırıldı: bu aşamadaki kayıtlar "Çalışılıyor"a geçer.
+                    if (f.Status == FindingStatus.AksiyonPlani) f.Status = FindingStatus.Cozumde;
+
                     // Termin uzatma aşaması kaldırıldı: bu aşamadaki eski kayıtlar önceki aşamalarına döner.
                     if (f.Status == FindingStatus.TerminUzatmaTalebi)
                     {

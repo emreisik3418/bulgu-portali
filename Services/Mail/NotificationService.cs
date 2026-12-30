@@ -8,7 +8,8 @@ namespace BulguPortal.Services.Mail;
 
 /// <summary>
 /// Hangi olayda kime mail gideceğini belirler. Şablonları değiştirmek için bu sınıfı düzenleyin.
-///   - Yayınlama / aşama değişikliği → tüm sorumlular + bulguyu açan (işlemi yapan hariç)
+///   - Yayınlama / aşama değişikliği → tüm sorumlular, bilgi: bulguyu açan (işlemi yapan hariç)
+///   - Onaya gönderme → bulguyu açan, bilgi: sorumlular
 ///   - Yorum → tüm sorumlular + bulguyu açan (yorumu yazan hariç)
 ///   - Sorumlu ekleme → yalnızca yeni eklenen sorumlular
 /// </summary>
@@ -16,13 +17,16 @@ public sealed class NotificationService(MailQueue queue, IOptionsMonitor<PortalO
 {
     public void StatusChanged(Finding f, StatusChange change)
     {
+        var toOpener = change.To == FindingStatus.Dogrulamada; // onaya gönderildi → talebi açan inceler
         var headline = change.To == FindingStatus.Acik && change.From == FindingStatus.Taslak
             ? "Size yeni bir bulgu atandı"
-            : $"{change.Action} (aşama: {change.To.ToDisplay()})";
+            : toOpener
+                ? "Onayınızı bekliyor"
+                : $"{change.Action} (aşama: {change.To.ToDisplay()})";
 
         Send(f,
-            to: f.Assignees,
-            cc: [f.CreatedBy],
+            to: toOpener ? [f.CreatedBy] : f.Assignees,
+            cc: toOpener ? f.Assignees : [f.CreatedBy],
             exclude: change.By,
             subject: headline,
             intro: $"<b>{Enc(change.By.ToString())}</b> bulguda şu işlemi yaptı: <b>{Enc(change.Action)}</b>.",

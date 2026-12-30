@@ -48,6 +48,7 @@ public class Finding
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public UserRef? Assignee { get; set; }
 
+    /// <summary>Yalnızca eski kayıtlar (aksiyon planı adımı kaldırıldı).</summary>
     public string? ActionPlan { get; set; }
 
     public List<Attachment> Attachments { get; set; } = new();
@@ -113,7 +114,7 @@ public class StatusChange
     public FindingStatus? From { get; set; }
     public FindingStatus To { get; set; }
 
-    /// <summary>Yapılan işlemin okunur adı, ör. "Doğrulamaya gönderildi".</summary>
+    /// <summary>Yapılan işlemin okunur adı, ör. "Onaya gönderildi".</summary>
     public string Action { get; set; } = "";
     public string? Note { get; set; }
 }

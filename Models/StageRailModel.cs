@@ -7,9 +7,8 @@ public class StageRailModel
     [
         (FindingStatus.Taslak, "taslak", "Taslak"),
         (FindingStatus.Acik, "acik", "Açık"),
-        (FindingStatus.AksiyonPlani, "plan", "Aksiyon planı"),
-        (FindingStatus.Cozumde, "cozum", "Çözümde"),
-        (FindingStatus.Dogrulamada, "dogrulama", "Doğrulamada"),
+        (FindingStatus.Cozumde, "cozum", "Çalışılıyor"),
+        (FindingStatus.Dogrulamada, "dogrulama", "Onayda"),
         (FindingStatus.Kapandi, "kapandi", "Kapandı"),
     ];
 
